@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Direction C: Annotated</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400..800;1,400..600&family=Geist+Mono:wght@400..600&display=swap">
+<script src="assets/icons.js"></script>
+<style>
+/* Direction C, "Annotated". Frameworks: design-taste-frontend (editorial split,
+   one accent, no cards unless they mean something) + emil-design-eng (motion only
+   on state change, origin-aware popovers, ease-out under 300ms).
+   Idea: the answer is a sentence, the inputs are a sentence, and the findings are
+   written onto the prompt itself, like a proofreader's margin. */
+:root {
+  --paper: #f7f8fa;
+  --surface: #ffffff;
+  --sunken: #eef0f4;
+  --rule: #dfe2e9;
+  --ink: #14171d;
+  --ink-soft: #464c5b;
+  --ink-faint: #616878;
+  --accent: #2748c9;
+  --accent-soft: #e8ecfc;
+  --warn: #8a5a00; --warn-soft: #fbf0d8;
+  --good: #1d7a45; --good-soft: #e3f2e9;
+  --bad: #b42318; --bad-soft: #fdecea;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a;
+  --sans: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --out: cubic-bezier(.23,1,.32,1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0c0e12; --surface: #161920; --sunken: #1c2028; --rule: #282d37;
+  --ink: #eceef3; --ink-soft: #b5bbc7; --ink-faint: #9098a8;
+  --accent: #8fa6ff; --accent-soft: #1b2442;
+  --warn: #e3c07a; --warn-soft: #2b2412; --good: #6fcf97; --good-soft: #12281b; --bad: #f19a90; --bad-soft: #2d1614;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; color-scheme: dark; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sans); }
+i[data-i] { display: inline-flex; width: 1.05em; height: 1.05em; vertical-align: -.15em; flex: none; }
+i[data-i] svg { width: 100%; height: 100%; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.num { font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+
+header { border-bottom: 1px solid var(--rule); }
+header .wrap { height: 60px; display: flex; align-items: center; gap: 18px; }
+.word { font-weight: 450; } .word b { font-weight: 750; }
+.local { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-faint); }
+.local i { color: var(--good); }
+
+section { padding-block: 48px; border-bottom: 1px solid var(--rule); }
+section:last-of-type { border-bottom: 0; }
+.kicker { font-size: 13px; color: var(--ink-faint); font-weight: 550; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+/* hero: the answer as a sentence */
+.hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 56px; align-items: center; }
+.answer { font-size: clamp(30px, 4.2vw, 50px); line-height: 1.12; letter-spacing: -.03em; font-weight: 500; margin: 0; text-wrap: balance; }
+.answer .cost { font-weight: 800; color: var(--ink); white-space: nowrap; }
+.answer .mdl { font-weight: 700; border-bottom: 3px solid var(--accent); }
+.answer .ex { font-style: italic; font-weight: 450; color: var(--ink-soft); }
+.band { position: relative; height: 54px; margin-top: 28px; max-width: 560px; }
+.band .tr { position: absolute; left: 0; right: 0; top: 16px; height: 2px; background: var(--rule); }
+.band .rg { position: absolute; top: 9px; height: 16px; border-radius: 4px; background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.band .pt { position: absolute; top: 4px; width: 3px; height: 26px; margin-left: -1.5px; background: var(--accent); border-radius: 2px; }
+.band .t { position: absolute; top: 34px; transform: translateX(-50%); font-size: 13px; color: var(--ink-faint); white-space: nowrap; }
+.verdict-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.tag { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 600; background: var(--sunken); color: var(--ink-soft); }
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+.tag.good { background: var(--good-soft); color: var(--good); }
+button.tag:active { transform: scale(.97); }
+
+/* sankey */
+.flowfig { min-width: 0; }
+.flowfig svg { width: 100%; height: auto; display: block; overflow: visible; }
+.flowfig path { transition: opacity .2s var(--out); }
+.flowfig g.src { cursor: pointer; }
+.flowfig.dim path.f { opacity: .25; }
+.flowfig.dim path.f.on { opacity: .9; }
+.flowfig text { fill: var(--ink); font-family: var(--sans); }
+.flowfig .lab { font-size: 14px; font-weight: 600; }
+.flowfig .sub { font-size: 13px; fill: var(--ink-faint); }
+.flowcap { font-size: 13px; color: var(--ink-soft); min-height: 40px; margin-top: 10px; }
+
+/* inputs: a sentence + the annotated prompt */
+.inputs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+.madlib { font-size: clamp(20px, 2.3vw, 26px); line-height: 1.6; letter-spacing: -.015em; margin: 0; color: var(--ink-soft); }
+.slot { position: relative; display: inline; font-weight: 700; color: var(--ink); border-bottom: 2px dashed var(--accent); padding: 0 2px; transition: background-color .15s; border-radius: 4px 4px 0 0; }
+.slot:hover { background: var(--accent-soft); }
+.slot i { color: var(--accent); width: .7em; height: .7em; vertical-align: .05em; margin-left: 2px; }
+.equiv { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.more { margin-top: 18px; font-size: 14px; color: var(--accent); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.examples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.examples button { height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; color: var(--ink-soft); box-shadow: inset 0 0 0 1px var(--rule); }
+.examples button[aria-pressed="true"] { background: var(--ink); color: var(--paper); box-shadow: none; font-weight: 600; }
+.doc { position: relative; background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--rule); }
+.doc pre { margin: 0; padding: 18px 64px 18px 18px; font: 13px/1.7 var(--mono); color: var(--ink-soft); white-space: pre-wrap; }
+.doc .hl { background: var(--warn-soft); box-shadow: inset 2px 0 0 var(--warn); border-radius: 2px; transition: opacity .25s var(--out); }
+.doc .hl.gone { text-decoration: line-through; opacity: .4; background: transparent; box-shadow: none; }
+.mark { position: absolute; right: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 26px; min-width: 40px; padding: 0 8px; border-radius: 999px; background: var(--warn); color: var(--paper); font-size: 12px; font-weight: 700; transition: transform .16s var(--out), background-color .2s; }
+.mark:active { transform: scale(.95); }
+.mark.done { background: var(--good); }
+.doc-end { display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-top: 1px dashed var(--rule); font-size: 13px; color: var(--ink-faint); }
+.doc-end .mark { position: static; }
+.tokline { display: flex; gap: 14px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--ink-faint); }
+.gauge { display: inline-flex; align-items: center; gap: 6px; }
+.gauge .g { width: 90px; height: 6px; border-radius: 3px; background: var(--sunken); position: relative; overflow: hidden; }
+.gauge .g span { position: absolute; inset: 0 auto 0 0; width: 16%; background: var(--ink-faint); }
+
+/* ladder */
+.ladder { position: relative; height: 150px; margin-top: 8px; }
+.ladder .axis { position: absolute; left: 0; right: 0; top: 74px; height: 2px; background: var(--rule); }
+.ladder .tick { position: absolute; top: 82px; transform: translateX(-50%); font-size: 12px; color: var(--ink-faint); }
+.ladder .tick::before { content: ""; position: absolute; left: 50%; top: -10px; width: 1px; height: 6px; background: var(--rule); }
+.dotm { position: absolute; top: 67px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 3px var(--ink-faint); transition: transform .16s var(--out); }
+.dotm:hover, .dotm[aria-expanded="true"] { transform: scale(1.25); }
+.dotm.rec { box-shadow: none; background: var(--accent); }
+.dotm.up { box-shadow: inset 0 0 0 3px var(--accent); }
+.dname { position: absolute; transform: translateX(-50%); font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.dname.top { top: 36px; } .dname.top2 { top: 10px; } .dname.bot { top: 104px; } .dname.bot2 { top: 124px; }
+.dname.rec { color: var(--accent); font-weight: 750; }
+.dname small { font-weight: 500; color: var(--ink-faint); margin-left: 4px; }
+.lgrid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 40px; align-items: start; }
+.mcard { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--rule); padding: 16px 18px; font-size: 14px; }
+.mcard h4 { margin: 0 0 10px; font-size: 16px; }
+.mcard dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
+.mcard dt { color: var(--ink-faint); } .mcard dd { margin: 0; font-weight: 650; text-align: right; }
+
+/* evidence strip */
+.ev { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+.steps { display: flex; align-items: stretch; gap: 0; }
+.stepx { flex: 1; display: grid; gap: 8px; justify-items: start; padding: 0 14px; border-left: 1px solid var(--rule); font-size: 14px; font-weight: 600; }
+.stepx:first-child { border-left: 0; padding-left: 0; }
+.stepx .ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--sunken); }
+.stepx .ic i { width: 20px; height: 20px; }
+.stepx.go .ic { background: var(--accent); color: #fff; }
+.stepx small { font-weight: 450; color: var(--ink-faint); font-size: 13px; }
+.strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 6px; border-radius: 14px; background: var(--sunken); }
+.cell { height: 64px; border-radius: 9px; background: var(--surface); display: grid; place-items: center; position: relative; color: var(--ink-faint); transition: background-color .25s var(--out), color .25s; }
+.cell i { width: 22px; height: 22px; }
+.cell.pass { background: var(--good); color: var(--paper); }
+.cell.fail { background: var(--bad); color: var(--paper); }
+.cell.stale { background: repeating-linear-gradient(135deg, var(--surface) 0 6px, var(--sunken) 6px 12px); }
+.cell.demo { background: repeating-linear-gradient(45deg, var(--accent-soft) 0 6px, var(--surface) 6px 12px); color: var(--accent); font-size: 12px; font-weight: 700; }
+.cell .q { position: absolute; bottom: calc(100% + 10px); left: 50%; width: 220px; margin-left: -110px; background: var(--ink); color: var(--paper); font-size: 12px; line-height: 1.4; padding: 10px 12px; border-radius: 10px; opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity .15s var(--out), transform .2s var(--out); z-index: 5; }
+.cell:hover .q, .cell:focus-visible .q { opacity: 1; transform: none; }
+.evhead { font-size: 22px; font-weight: 700; letter-spacing: -.015em; margin: 14px 0 6px; display: flex; align-items: center; gap: 8px; }
+.evsub { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* footer actions */
+.share { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border-radius: 10px; font-weight: 650; font-size: 14px; box-shadow: inset 0 0 0 1px var(--rule); background: var(--surface); transition: transform .16s var(--out); }
+.btn.primary { background: var(--accent); color: #fff; box-shadow: none; }
+.btn:active { transform: scale(.97); }
+
+/* popover */
+.pop { position: fixed; z-index: 50; width: min(320px, calc(100vw - 24px)); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 14px 16px; font-size: 14px; line-height: 1.45;
+  box-shadow: 0 0 0 1px var(--rule), 0 16px 40px -8px rgb(20 25 40 / .25); opacity: 0; transform: scale(.97); pointer-events: none; transition: opacity .15s var(--out), transform .18s var(--out); }
+.pop.show { opacity: 1; transform: none; pointer-events: auto; }
+.pop h5 { margin: 0 0 4px; font-size: 15px; display: flex; gap: 8px; align-items: baseline; }
+.pop h5 span { margin-left: auto; font-size: 13px; color: var(--ink-faint); font-weight: 600; white-space: nowrap; }
+.pop p { margin: 0 0 12px; color: var(--ink-soft); }
+.pop .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.pop .opts button { height: 32px; padding: 0 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--rule); font-size: 13px; }
+.pop .opts button[aria-pressed="true"] { background: var(--accent); color: #fff; box-shadow: none; font-weight: 650; }
+
+.mock { position: fixed; z-index: 60; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 4px; align-items: center; padding: 5px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 12px; }
+.mock span { padding: 0 6px; opacity: .7; }
+.mock button { height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; }
+.mock button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+.peek { display: none; }
+
+@media (max-width: 860px) {
+  .hero, .inputs, .ev, .lgrid { grid-template-columns: 1fr; gap: 32px; }
+  section { padding-block: 36px; }
+  .local span { display: none; }
+  .mock span { display: none; }
+  .ladder { height: 170px; }
+  .dname { font-size: 12px; }
+  .peek { display: flex; position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; align-items: center; gap: 10px;
+    padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: var(--surface); border-top: 1px solid var(--rule); font-size: 14px; transform: translateY(100%); transition: transform .25s var(--out); }
+  .peek.show { transform: none; }
+  .peek b { font-weight: 800; }
+  .peek > span:nth-child(3) { display: none; }
+  .peek .tag { white-space: nowrap; }
+  .mock { bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 1ms !important; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <span class="word">Token <b>Economist</b></span>
+  <button class="local js-pop" data-h="Nothing leaves this page" data-p="Your prompt is counted and priced in the browser, offline. There is no API key and no model call. Prices come from a public list, dated below."><i data-i="shield-check"></i><span>Stays on this page</span></button>
+</div></header>
+
+<main class="wrap">
+  <section class="hero" id="hero" aria-label="Answer">
+    <div>
+      <div class="kicker"><i data-i="flask"></i>Example: a first-draft support chatbot</div>
+      <p class="answer">Your <span class="ex">support chatbot</span> costs about <span class="cost num">$33 a month</span> on <span class="mdl">GPT-5 mini</span>.</p>
+      <div class="band" aria-label="Likely 20 to 46 dollars a month">
+        <div class="tr"></div>
+        <div class="rg" style="left:33.3%;width:43.3%"></div>
+        <div class="pt" style="left:55%"></div>
+        <span class="t num" style="left:0;transform:none">$0</span><span class="t num" style="left:33.3%">$20</span><span class="t num" style="left:76.6%">$46</span><span class="t num" style="left:100%;transform:translateX(-100%)">$60</span>
+      </div>
+      <div class="verdict-row">
+        <button class="tag warn js-verdict js-pop" data-h="Quality untested" data-p="It is the cheapest model, not yet a proven one. Run the 4-question check below in your own AI tool."><i data-i="hourglass-medium"></i><span>Quality untested</span></button>
+        <button class="tag js-pop" data-h="Why a range" data-p="Reply length is uncertain and each provider counts tokens differently. The bar starts at $0, so its width is the real uncertainty."><i data-i="question"></i>Why a range</button>
+        <button class="tag js-pop num" data-h="Step-up if quality falls short" data-p="GPT-5 at $165 a month, $101 to $229."><i data-i="arrow-up-right"></i>Step-up $165</button>
+      </div>
+    </div>
+    <figure class="flowfig" id="flow" style="margin:0">
+      <svg viewBox="0 0 420 240" id="sankey" role="img" aria-label="Of $33 a month: replies $21, history $8.14, your prompt $3.36"></svg>
+      <figcaption class="flowcap" id="flowcap">Tap a stream to see why it costs what it does.</figcaption>
+    </figure>
+  </section>
+
+  <section class="inputs" aria-label="Your prompt and usage">
+    <div>
+      <div class="kicker"><i data-i="users"></i>How it will be used</div>
+      <p class="madlib num">About <button class="slot js-slot" data-k="vol">20,000<i data-i="caret-down"></i></button> conversations a month, <button class="slot js-slot" data-k="turns">4 turns<i data-i="caret-down"></i></button> each. People write <button class="slot js-slot" data-k="in">a short message<i data-i="caret-down"></i></button> and the model answers with <button class="slot js-slot" data-k="out">a short paragraph<i data-i="caret-down"></i></button>.</p>
+      <div class="equiv num"><span class="tag">≈ 667 a day</span><span class="tag">≈ 60 words in</span><span class="tag">≈ 98 words out</span></div>
+      <button class="more js-pop" data-h="Retries, tools, thinking, batch" data-p="Defaults: 3% retries, no tools, no thinking tokens, live (not batch). Caching is off: it needs a 1,024-token prompt and this one has 163."><i data-i="caret-down"></i>Retries, tools, caching</button>
+    </div>
+    <div>
+      <div class="examples" role="group" aria-label="Examples"><button aria-pressed="false">Classifier</button><button aria-pressed="true">Support chat</button><button aria-pressed="false">RAG</button><button aria-pressed="false">Agent</button><button aria-pressed="false">Summarizer</button><button aria-pressed="false">Blank</button></div>
+      <div class="doc" id="doc">
+<pre id="prompt">You are the support assistant for Plotline, a project-management app.
+
+Answer the user's question about their account, billing, or how to use the product.
+Rules:
+- Be concise: 2-4 sentences unless the user asks for steps.
+- If the question involves refunds over $100, account deletion, or legal topics, hand off.
+- Never invent product features.
+- Ask at most one clarifying question.
+
+Important, do not forget:
+<span class="hl" id="dupline">- If the question involves refunds over $100, account deletion, or legal topics, hand off.</span></pre>
+        <button class="mark js-fix num" id="dupmark" data-fix="dup" aria-label="Repeated rule, saves 14 cents a month">×2</button>
+        <div class="doc-end"><button class="mark js-fix num" id="capmark" data-fix="cap" aria-label="No reply limit, up to 13 dollars a month of overrun">∞</button><span>No limit on reply length</span></div>
+      </div>
+      <div class="tokline num"><span><b style="color:var(--ink)">163</b> tokens ≈ 122 words</span><span class="gauge js-pop" data-h="Prompt caching" data-p="Caching discounts the fixed part of a prompt, but only from 1,024 tokens. This bar shows how far this prompt is from that line."><span class="g"><span></span></span>cache line 1,024</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-l">
+    <div class="kicker" id="h-l"><i data-i="chat-circle-text"></i>The same usage on seven models, per month</div>
+    <div class="lgrid">
+      <div class="ladder num" id="ladder"><div class="axis"></div></div>
+      <div class="mcard num" id="mcard"><h4>GPT-5 mini</h4><dl><dt>Range</dt><dd>$20 to $46</dd><dt>Per conversation</dt><dd>$0.00165</dd><dt>Per 1M in / out</dt><dd>$0.25 / $2</dd></dl></div>
+    </div>
+    <div class="kicker" style="margin:18px 0 0"><i data-i="clock-counter-clockwise"></i>Prices from openrouter.ai, 18 Nov 2026. Log scale.</div>
+  </section>
+
+  <section class="ev" aria-labelledby="h-ev" id="quality">
+    <div>
+      <div class="kicker" id="h-ev"><i data-i="flask"></i>Is GPT-5 mini good enough?</div>
+      <div class="steps" id="steps">
+        <div class="stepx go"><span class="ic"><i data-i="download-simple"></i></span>Get the check<small>4 questions, 1 file</small></div>
+        <div class="stepx"><span class="ic"><i data-i="chat-circle-text"></i></span>Run it in your AI<small class="num">≈ $0.003, your account</small></div>
+        <div class="stepx"><span class="ic"><i data-i="clipboard-text"></i></span>Paste replies<small>Scored on this page</small></div>
+      </div>
+    </div>
+    <div>
+      <div class="strip" id="strip"></div>
+      <div class="evhead" id="evhead"></div>
+      <div class="evsub" id="evsub"></div>
+    </div>
+  </section>
+
+  <section aria-label="Take it with you">
+    <div class="share">
+      <button class="btn primary"><i data-i="copy"></i>Copy cost card</button>
+      <button class="btn js-pop" data-h="This link contains your prompt" data-p="It is built only when you click, and the prompt travels in the link itself. Anyone you send it to can read it."><i data-i="link"></i>Share link<i data-i="warning-circle" style="color:var(--warn)"></i></button>
+    </div>
+  </section>
+</main>
+
+<div class="peek num" id="peek"><span>GPT-5 mini</span><b>$33/mo</b><span style="color:var(--ink-faint)">$20 to $46</span><span class="tag warn js-verdict" style="margin-left:auto"><i data-i="hourglass-medium"></i><span>Untested</span></span></div>
+<div class="pop" id="pop" role="dialog"></div>
+
+<div class="mock" role="group" aria-label="Mockup control: evidence state"><span>Mockup · evidence</span>
+  <button data-q="untested" aria-pressed="true">Untested</button><button data-q="passed" aria-pressed="false">Passed</button><button data-q="failed" aria-pressed="false">Failed</button><button data-q="stale" aria-pressed="false">Stale</button><button data-q="demo" aria-pressed="false">Demo</button>
+</div>
+
+<script>
+/* ---------- sankey: three streams into one month ---------- */
+(function () {
+  const S = [["Replies", 21, 65, "var(--s1)", "What the model writes back. The biggest and least predictable cost; a reply cap bounds it."],
+             ["History", 8.14, 25, "var(--s2)", "Each turn re-sends the earlier ones, so a 4-turn chat pays for its first turn four times."],
+             ["Your prompt", 3.36, 10, "var(--s3)", "Sent with every turn. Short prompts are cheap; caching would help only past 1,024 tokens."]];
+  const H = 200, gap = 10, x0 = 128, x1 = 330, top = 20;
+  let yl = top, yr = top + gap; const svg = document.getElementById("sankey"); let h = "";
+  S.forEach(([n, v, p, c, why], i) => {
+    const hh = H * p / 100, a = yl, b = yr;
+    h += `<g class="src" data-i="${i}" tabindex="0" role="button" aria-label="${n}, $${v}">
+      <path class="f" data-i="${i}" d="M${x0},${a} C${(x0 + x1) / 2},${a} ${(x0 + x1) / 2},${b} ${x1},${b} L${x1},${b + hh} C${(x0 + x1) / 2},${b + hh} ${(x0 + x1) / 2},${a + hh} ${x0},${a + hh} Z" fill="${c}" opacity=".55"/>
+      <rect x="${x0 - 8}" y="${a}" width="8" height="${hh}" rx="2" fill="${c}"/>
+      <text class="lab" x="${x0 - 16}" y="${a + Math.min(hh / 2, 14) + 2}" text-anchor="end">${n}</text>
+      <text class="sub" x="${x0 - 16}" y="${a + Math.min(hh / 2, 14) + 19}" text-anchor="end">$${v} · ${p}%</text></g>`;
+    yl += hh + gap; yr += hh;
+  });
+  h += `<rect x="${x1}" y="${top + gap}" width="12" height="${H}" rx="3" fill="var(--ink)"/>
+    <text x="${x1 + 22}" y="${top + gap + H / 2 - 4}" style="font-size:30px;font-weight:800;letter-spacing:-1px">$33</text>
+    <text class="sub" x="${x1 + 22}" y="${top + gap + H / 2 + 18}">a month</text>`;
+  svg.innerHTML = h;
+  const fig = document.getElementById("flow"), cap = document.getElementById("flowcap");
+  svg.querySelectorAll("g.src").forEach(g => { const act = () => { const i = +g.dataset.i; const on = !g.querySelector("path").classList.contains("on");
+    svg.querySelectorAll("path.f").forEach(p => p.classList.toggle("on", on && +p.dataset.i === i)); fig.classList.toggle("dim", on);
+    cap.innerHTML = on ? `<b>${S[i][0]}:</b> ${S[i][4]}` : "Tap a stream to see why it costs what it does."; };
+    g.onclick = act; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } }; });
+})();
+
+/* ---------- ladder ---------- */
+const M = [["GPT-5 mini",20,33,46,"rec","$0.25 / $2","$0.00165","top"],["Gemini 2.5 Flash",25,41,57,"","$0.30 / $2.50","$0.00205","bot"],["Claude Haiku 4.5",65,102,138,"","$1 / $5","$0.0051","top"],["GPT-5",101,165,229,"up","$1.25 / $10","$0.0083","top2"],["Gemini 2.5 Pro",100,166,232,"","$1.25 / $10","$0.0083","bot"],["Claude Sonnet 5",131,203,277,"","$2 / $10","$0.0102","bot2"],["Claude Opus 4.8",327,508,692,"","$5 / $25","$0.0254","top"]];
+const X = v => ((Math.log10(v) - Math.log10(15)) / (Math.log10(1000) - Math.log10(15)) * 100);
+const lad = document.getElementById("ladder");
+[20, 50, 100, 200, 500, 1000].forEach(v => lad.insertAdjacentHTML("beforeend", `<span class="tick" style="left:${X(v)}%">$${v >= 1000 ? "1k" : v}</span>`));
+M.forEach(([n, lo, pt, hi, t, price, conv, lane], i) => {
+  const left = Math.min(Math.max(X(pt), 6), 92);
+  lad.insertAdjacentHTML("beforeend", `<button class="dotm ${t}" style="left:${X(pt)}%" data-i="${i}" aria-label="${n}, $${pt} a month" aria-expanded="${i === 0}"></button>
+    <span class="dname ${lane} ${t}" style="left:${left}%">${n.replace("Claude ", "")}<small>$${pt}</small></span>`);
+});
+lad.addEventListener("click", e => { const d = e.target.closest(".dotm"); if (!d) return; const [n, lo, pt, hi, t, price, conv] = M[d.dataset.i];
+  lad.querySelectorAll(".dotm").forEach(x => x.setAttribute("aria-expanded", String(x === d)));
+  document.getElementById("mcard").innerHTML = `<h4>${n}${t === "rec" ? ' <span style="color:var(--accent);font-size:13px">cheapest</span>' : t === "up" ? ' <span style="color:var(--accent);font-size:13px">safest step up</span>' : ""}</h4><dl><dt>Range</dt><dd>$${lo} to $${hi}</dd><dt>Per conversation</dt><dd>${conv}</dd><dt>Per 1M in / out</dt><dd>${price}</dd></dl>`; });
+
+/* ---------- popovers (origin-aware) ---------- */
+const pop = document.getElementById("pop"); let popFor = null;
+function showPop(t, html) {
+  if (popFor === t) return hidePop(); popFor = t; pop.innerHTML = html; paintIcons(pop);
+  const r = t.getBoundingClientRect(), pw = Math.min(320, innerWidth - 24);
+  const left = Math.max(12, Math.min(r.left, innerWidth - pw - 12)); const below = r.bottom + 180 < innerHeight;
+  Object.assign(pop.style, { left: left + "px", top: below ? r.bottom + 8 + "px" : "auto", bottom: below ? "auto" : innerHeight - r.top + 8 + "px", transformOrigin: `${r.left + r.width / 2 - left}px ${below ? 0 : "100%"}` });
+  pop.classList.add("show");
+}
+function hidePop() { pop.classList.remove("show"); popFor = null; }
+addEventListener("keydown", e => e.key === "Escape" && hidePop());
+addEventListener("scroll", hidePop, { passive: true });
+const SLOTS = {
+  vol: { h: "Conversations a month", opts: ["1,000", "5,000", "20,000", "100,000", "1M"], cur: "20,000", p: "About 667 a day." },
+  turns: { h: "Turns per conversation", opts: ["1 turn", "2 turns", "4 turns", "8 turns"], cur: "4 turns", p: "Each turn re-sends the earlier ones." },
+  in: { h: "What people write", opts: ["a few words", "a short message", "a paragraph", "a page", "a document"], cur: "a short message", p: "≈ 60 words. Paste a real one to count it exactly." },
+  out: { h: "How long replies are", opts: ["a label", "a sentence", "a short paragraph", "a few paragraphs", "a page"], cur: "a short paragraph", p: "≈ 98 words. This drives cost most." },
+};
+const FIX = {
+  dup: { h: "This rule appears twice", amt: "saves 14¢/mo", p: "Saying it again doesn't make the model follow it better, but every request pays for it.", btn: "Remove the copy" },
+  cap: { h: "Nothing caps reply length", amt: "bounds $13/mo", p: "A cap just above the expected length (200 tokens) stops one runaway reply. It bounds risk; the estimate stays $33.", btn: "Cap replies at 200" },
+};
+document.addEventListener("click", e => {
+  const s = e.target.closest(".js-slot"), f = e.target.closest(".js-fix"), p = e.target.closest(".js-pop");
+  if (s) { const d = SLOTS[s.dataset.k]; return showPop(s, `<h5>${d.h}</h5><p>${d.p}</p><div class="opts">${d.opts.map(o => `<button data-slot="${s.dataset.k}" aria-pressed="${o === d.cur}">${o}</button>`).join("")}</div>`); }
+  if (f) { const d = FIX[f.dataset.fix], done = f.classList.contains("done");
+    return showPop(f, `<h5>${d.h}<span class="num">${d.amt}</span></h5><p>${d.p}</p><button class="btn ${done ? "" : "primary"}" data-apply="${f.dataset.fix}">${done ? "Undo" : d.btn}</button>`); }
+  if (p) return showPop(p, `<h5>${p.dataset.h}</h5><p style="margin:0">${p.dataset.p}</p>`);
+  const o = e.target.closest("[data-slot]");
+  if (o) { const k = o.dataset.slot; SLOTS[k].cur = o.textContent; document.querySelector(`.js-slot[data-k="${k}"]`).firstChild.textContent = o.textContent; o.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === o))); return; }
+  const a = e.target.closest("[data-apply]");
+  if (a) { const k = a.dataset.apply, m = document.getElementById(k === "dup" ? "dupmark" : "capmark"), on = !m.classList.contains("done");
+    m.classList.toggle("done", on); m.innerHTML = on ? '<i data-i="check"></i>' : (k === "dup" ? "×2" : "∞"); paintIcons(m);
+    if (k === "dup") document.getElementById("dupline").classList.toggle("gone", on);
+    else m.nextElementSibling.textContent = on ? "Replies capped at 200 tokens" : "No limit on reply length";
+    hidePop(); return; }
+  if (!e.target.closest("#pop")) hidePop();
+});
+document.querySelector(".examples").onclick = e => { const b = e.target.closest("button"); if (b) b.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); };
+/* place the ×2 marker beside the repeated line */
+function placeDup() { const l = document.getElementById("dupline"), d = document.getElementById("doc"); document.getElementById("dupmark").style.top = (l.offsetTop + 1) + "px"; }
+addEventListener("load", placeDup); addEventListener("resize", placeDup); placeDup();
+
+/* ---------- evidence ---------- */
+const SAMPLES = ["How do I change the email address invoices go to?", "Can I get a refund for last month? It was $240.", "Is there a Gantt chart view?", "How do I archive a project we finished?"];
+const Q = {
+  untested: { c: ["", "", "", ""], h: ['hourglass-medium', "4 questions, not run yet", "var(--warn)"], sub: [], v: ["warn", "Quality untested", "hourglass-medium"] },
+  passed: { c: ["pass", "pass", "pass", "pass"], h: ["seal-check", "4 of 4 passed your review", "var(--good)"], sub: [["clipboard-text", "Self-reported"], ["lock-simple", "Same prompt and cap"]], v: ["good", "Passed your check", "seal-check"] },
+  failed: { c: ["pass", "fail", "fail", "fail"], h: ["x", "1 of 4 passed", "var(--bad)"], sub: [["arrow-up-right", "Try GPT-5 next"]], v: ["warn", "Quality untested", "hourglass-medium"] },
+  stale: { c: ["stale", "stale", "stale", "stale"], h: ["clock-counter-clockwise", "Ran on an older prompt", "var(--ink-faint)"], sub: [["question", "Not a pass, not a fail"], ["download-simple", "Get the updated check"]], v: ["", "Re-check needed", "clock-counter-clockwise"] },
+  demo: { c: ["demo", "demo", "demo", "demo"], h: ["flask", "Demo replies", "var(--accent)"], sub: [["flask", "Sample data, not a measurement"]], v: ["warn", "Quality untested", "hourglass-medium"] },
+};
+function setQ(k) {
+  const s = Q[k];
+  document.getElementById("strip").innerHTML = s.c.map((c, i) => `<span class="cell ${c}" tabindex="0">${c === "pass" ? '<i data-i="check"></i>' : c === "fail" ? '<i data-i="x"></i>' : c === "demo" ? "demo" : c === "stale" ? '<i data-i="clock-counter-clockwise"></i>' : `<span class="num" style="font-weight:700">Q${i + 1}</span>`}<span class="q">${SAMPLES[i]}</span></span>`).join("");
+  document.getElementById("evhead").innerHTML = `<i data-i="${s.h[0]}" style="color:${s.h[2]}"></i>${s.h[1]}`;
+  document.getElementById("evsub").innerHTML = s.sub.map(([i, t]) => `<span class="tag"><i data-i="${i}"></i>${t}</span>`).join("");
+  document.querySelectorAll(".js-verdict").forEach(v => { v.className = v.className.replace(/\b(warn|good)\b/g, "").trim() + (s.v[0] ? " " + s.v[0] : ""); v.innerHTML = `<i data-i="${s.v[2]}"></i><span>${s.v[1]}</span>`; });
+  paintIcons();
+  document.querySelectorAll(".mock button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.q === k)));
+}
+document.querySelectorAll(".mock button").forEach(b => b.onclick = () => setQ(b.dataset.q));
+setQ("untested");
+
+/* ---------- phone: the answer follows you ---------- */
+new IntersectionObserver(([e]) => document.getElementById("peek").classList.toggle("show", !e.isIntersecting), { threshold: 0 }).observe(document.querySelector(".answer"));
+</script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Economist Redesign</title>
+<meta name="claude:search" content="A design review for a cost-estimating web app: a measured critique of the current interface, four redesign directions shown side by side in a live viewer at desktop and phone width, and a written recommendation. Readers switch directions and widths and open each mockup full size. Also known as a design critique, a redesign proposal or a mockup gallery.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..800&family=Geist+Mono:wght@400..600&display=swap">
+<style>
+/* Review page: critique first, then the three directions in one viewer, then the call.
+   Same type and accent as the product so the mockups sit in a familiar frame. */
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --sunken: #eceef2; --rule: #dfe2e9;
+  --ink: #15181e; --ink-soft: #464c5b; --ink-faint: #616878;
+  --accent: #2748c9; --accent-soft: #e8ecfc;
+  --warn: #8a5a00; --warn-soft: #fbf0d8; --good: #1d7a45; --good-soft: #e3f2e9; --bad: #b42318;
+  --sans: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0c0e12; --surface: #161920; --sunken: #1c2028; --rule: #282d37;
+  --ink: #eceef3; --ink-soft: #b5bbc7; --ink-faint: #9098a8; --accent: #8fa6ff; --accent-soft: #1b2442;
+  --warn: #e3c07a; --warn-soft: #2b2412; --good: #6fcf97; --good-soft: #12281b; --bad: #f19a90; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0c0e12; --surface: #161920; --sunken: #1c2028; --rule: #282d37;
+  --ink: #eceef3; --ink-soft: #b5bbc7; --ink-faint: #9098a8; --accent: #8fa6ff; --accent-soft: #1b2442;
+  --warn: #e3c07a; --warn-soft: #2b2412; --good: #6fcf97; --good-soft: #12281b; --bad: #f19a90; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--sans); }
+.page { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; }
+h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.08; letter-spacing: -.03em; margin: 0 0 12px; text-wrap: balance; }
+h2 { font-size: 24px; letter-spacing: -.015em; margin: 0 0 6px; text-wrap: balance; }
+h3 { font-size: 17px; margin: 0 0 6px; }
+p { margin: 0 0 12px; max-width: 68ch; color: var(--ink-soft); }
+.lede { font-size: 18px; }
+section { padding-block: 44px; border-top: 1px solid var(--rule); }
+.num { font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* critique numbers */
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 22px 0 28px; }
+.tile { background: var(--surface); border-radius: 14px; padding: 16px 18px; box-shadow: 0 0 0 1px var(--rule); }
+.tile b { display: block; font-size: 34px; letter-spacing: -.03em; line-height: 1.1; }
+.tile span { font-size: 14px; color: var(--ink-faint); }
+.words { display: grid; grid-template-columns: 150px minmax(0, 1fr) 50px; gap: 8px 12px; align-items: center; max-width: 720px; font-size: 14px; }
+.words .b { height: 14px; border-radius: 4px; background: var(--ink-faint); }
+.words .b.hot { background: var(--warn); }
+.findings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-top: 30px; }
+.findings ul { margin: 0; padding-left: 18px; color: var(--ink-soft); }
+.findings li { margin-bottom: 8px; }
+.findings li b { color: var(--ink); }
+.sev { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 5px; margin-right: 6px; vertical-align: 1px; }
+.sev.hi { background: var(--warn-soft); color: var(--warn); }
+.sev.ok { background: var(--good-soft); color: var(--good); }
+
+/* inventory table */
+.tbl { overflow-x: auto; margin-top: 18px; border-radius: 12px; box-shadow: 0 0 0 1px var(--rule); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+th { font-size: 13px; color: var(--ink-faint); font-weight: 600; background: var(--sunken); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 650; white-space: nowrap; }
+td .w { display: block; font-weight: 400; color: var(--ink-faint); font-size: 12px; }
+
+/* viewer */
+.viewer-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0 14px; }
+.seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--sunken); }
+.seg button { border: 0; background: none; height: 34px; padding: 0 14px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.open { margin-left: auto; font-size: 14px; color: var(--accent); font-weight: 600; }
+.stage { position: relative; border-radius: 16px; background: var(--sunken); overflow: hidden; display: flex; justify-content: center; padding: 16px; }
+.frame { border: 0; display: block; background: var(--surface); border-radius: 10px; box-shadow: 0 10px 30px -10px rgb(0 0 0 / .35); transform-origin: top left; }
+.dir { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; margin-top: 22px; }
+.dir ul { margin: 0; padding-left: 18px; color: var(--ink-soft); font-size: 15px; }
+.dir li { margin-bottom: 6px; }
+.fw { display: inline-block; font-size: 13px; font-weight: 650; padding: 2px 9px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); margin-bottom: 10px; }
+
+/* recommendation */
+.rec { background: var(--surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--rule), inset 4px 0 0 var(--accent); padding: 24px 26px; }
+.rec p { color: var(--ink); max-width: 76ch; }
+.keep { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; margin-top: 18px; font-size: 15px; color: var(--ink-soft); }
+.keep div { padding-left: 22px; position: relative; }
+.keep div::before { content: ""; position: absolute; left: 2px; top: 7px; width: 10px; height: 6px; border-left: 2px solid var(--good); border-bottom: 2px solid var(--good); transform: rotate(-45deg); }
+
+@media (max-width: 760px) {
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .findings, .dir, .keep { grid-template-columns: 1fr; }
+  .words { grid-template-columns: 110px minmax(0, 1fr) 40px; }
+  .stage { padding: 10px; }
+  .open { margin-left: 0; }
+}
+</style>
+
+</head>
+<body>
+<main class="page">
+  <h1>Token Economist redesign directions</h1>
+  <p class="lede">The page explains itself in paragraphs. These mockups move every message into a picture or a state, and keep the explanation one tap away. Same product, same numbers, same boundaries; no app code changed.</p>
+
+  <section aria-labelledby="h-crit">
+    <h2 id="h-crit">What the current page does</h2>
+    <p>Measured on the running app with the support-chatbot example loaded.</p>
+    <div class="tiles num">
+      <div class="tile"><b>892</b><span>words on screen before anyone types</span></div>
+      <div class="tile"><b>13</b><span>paragraphs of 15+ words</span></div>
+      <div class="tile"><b>1,816px</b><span>down to the cost on a 390px phone (2.2 screens)</span></div>
+      <div class="tile"><b>3,717px</b><span>down to the quality check on a phone</span></div>
+    </div>
+    <h3>Words per part of the page</h3>
+    <div class="words num" role="img" aria-label="Intro 76 words, inputs 143, estimate 220, quality check 216, how it works 219">
+      <span>Intro</span><span class="b" style="width:34.5%"></span><span>76</span>
+      <span>Your prompt + usage</span><span class="b" style="width:65%"></span><span>143</span>
+      <span>The estimate</span><span class="b hot" style="width:100%"></span><span>220</span>
+      <span>Quality check</span><span class="b hot" style="width:98%"></span><span>216</span>
+      <span>How it works</span><span class="b hot" style="width:99.5%"></span><span>219</span>
+    </div>
+    <div class="findings">
+      <div>
+        <h3>Where it falls short</h3>
+        <ul>
+          <li><span class="sev hi">High</span><b>The answer is wrapped in prose.</b> Under the $33 sit three sentences that restate the range, the per-conversation cost and the step-up model. Each is already a number that could be a mark on a chart.</li>
+          <li><span class="sev hi">High</span><b>The quality check reads like a manual.</b> Six blocks of instructions come before the first button, though the flow is three verbs: get, run, paste.</li>
+          <li><span class="sev hi">High</span><b>Findings are paragraphs, away from what they fix.</b> "Some instructions appear twice" sits in the estimate column. The repeated line is in the prompt box on the other side of the page.</li>
+          <li><span class="sev hi">High</span><b>Inputs are a form.</b> Four labelled fields, each with a hint, an info dot and an equivalence line. A visitor has to read twelve labels to change one number.</li>
+          <li><b>Every state is a sentence.</b> Untested, passed, failed, partial and stale are all told in a line of text under a small badge, so they look alike at a glance.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>What to keep</h3>
+        <ul>
+          <li><span class="sev ok">Keep</span><b>Opening on the answer.</b> The example loads with a result on screen, labelled as an example.</li>
+          <li><span class="sev ok">Keep</span><b>The 0-anchored range band.</b> It is the most honest picture on the page. All three directions build on it.</li>
+          <li><span class="sev ok">Keep</span><b>The model bars and the money split.</b> They are already visual. The directions sharpen them (log scale, sankey, treemap) instead of replacing them.</li>
+          <li><span class="sev ok">Keep</span><b>One badge as the source of verification state,</b> the answer peek on scroll, Undo toasts, and the type and cobalt system from D30 to D32.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-inv">
+    <h2 id="h-inv">Every block of text, and what replaces it</h2>
+    <p>Each row is a block of explanation on the current page, the message it carries, and how each direction says it instead. The original wording still exists in every direction, behind a tap.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Current block</th><th>Message</th><th>A · Glance</th><th>B · Bezel</th><th>C · Annotated</th></tr></thead>
+      <tbody>
+        <tr><td>Intro paragraph<span class="w">45 words</span></td><td>Paste a prompt and usage, get a range on 7 models; it stays private</td><td>6-word headline; "Offline" and "No key" chips with popovers</td><td>Question headline; trust pills under the grid</td><td>The answer itself is the headline; one "Stays on this page" shield</td></tr>
+        <tr><td>Example notice<span class="w">31 words</span></td><td>This is an example with two planted mistakes</td><td>"Example" chip on the prompt</td><td>Selected example pill</td><td>"Example: a first-draft support chatbot" kicker</td></tr>
+        <tr><td>Token count line<span class="w">11 words</span></td><td>163 tokens, counted locally</td><td>Page-fill glyph + "a third of a page"</td><td>Meter bar under the prompt</td><td>Count + gauge against the 1,024-token cache line</td></tr>
+        <tr><td>Usage hints + 4 info dots<span class="w">~60 words</span></td><td>What each assumption means</td><td>Four dials: slider, chat-bubble count, line-length glyphs</td><td>Pill rail; each pill opens an editor</td><td>One sentence with tappable blanks</td></tr>
+        <tr><td>Cache warning<span class="w">16 words</span></td><td>Caching won't apply: prompt below 1,024 tokens</td><td>Under "More" popover</td><td>Disabled "Caching needs 1,024" option</td><td>Gauge with the cache line drawn on it</td></tr>
+        <tr><td>Range + volume sentence<span class="w">17 words</span></td><td>$20 to $46; 20,000 at $0.00165 each</td><td>Range bar + "20k / month" chip</td><td>Band + three stat cells</td><td>Range bar under the sentence</td></tr>
+        <tr><td>Recommendation reason<span class="w">35 words</span></td><td>Cheapest, quality untested, step up to GPT-5 at $165</td><td>Tier glyph, "Untested" ring badge, "Step-up $165" chip</td><td>"Cheapest of 7" tag, verdict pill, step-up cell</td><td>Verdict tag + "Step-up $165" tag</td></tr>
+        <tr><td>Model list + price stamp<span class="w">14 words</span></td><td>Same usage on every model; prices dated</td><td>Range strip on a log axis; tap a row for detail</td><td>Skyline with whiskers and a 15× callout</td><td>Log-scale ladder; tap a dot for its card</td></tr>
+        <tr><td>Where the money goes<span class="w">13 words</span></td><td>Replies 65%, history 25%, instructions 10%</td><td>Stacked bar; tap a segment for why</td><td>Treemap; tap a block for why</td><td>Sankey of three streams into $33</td></tr>
+        <tr><td>Reply-limit finding<span class="w">54 words</span></td><td>No cap; up to $13/mo of overrun risk</td><td>Switch; hatched tail on the range bar becomes a wall</td><td>"$13" ticket with a Cap button</td><td>"∞" marker at the end of the prompt</td></tr>
+        <tr><td>Duplicate-rule finding<span class="w">39 words</span></td><td>A rule is pasted twice; saves 14¢/mo</td><td>Switch; the line is struck through</td><td>"14¢" ticket with a Remove button</td><td>"×2" marker beside the repeated line</td></tr>
+        <tr><td>Share note<span class="w">8 words</span></td><td>The link contains your prompt</td><td>(not drawn)</td><td>"Share link only when you ask" pill</td><td>Warning icon on the button; popover says it plainly</td></tr>
+        <tr><td>Quality intro + 3 sub-steps<span class="w">~150 words</span></td><td>Untested until you run a check in your own tool</td><td>Ring of 4 segments + Get / Run / Paste buttons</td><td>Medallion + 4 cells + one button</td><td>Three icon steps + a 4-cell test strip</td></tr>
+        <tr><td>Status sentence<span class="w">~20 words</span></td><td>Passed, failed, partial, stale, or demo</td><td>Ring fill: solid, dashed, grey, hatched</td><td>Medallion colour + cell fills</td><td>Strip cells: tick, cross, clock, hatched "demo"</td></tr>
+        <tr><td>How it works<span class="w">219 words</span></td><td>Portfolio story and boundaries</td><td colspan="3">Moves to its own page or a closed disclosure; the boundaries it states are shown as chips on the tool itself</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="h-dirs">
+    <h2 id="h-dirs">The three directions</h2>
+    <p>Each one is a working page. Tap anything with a dotted underline, a marker, a chip or a segment. The dark pill at the bottom left is a mockup control that switches the quality evidence between its states.</p>
+    <div class="viewer-bar">
+      <div class="seg" role="group" aria-label="Direction" id="segDir">
+        <button aria-pressed="true" data-d="d">D · Mashup</button><button aria-pressed="false" data-d="a">A · Glance</button><button aria-pressed="false" data-d="b">B · Bezel</button><button aria-pressed="false" data-d="c">C · Annotated</button>
+      </div>
+      <div class="seg" role="group" aria-label="Width" id="segW">
+        <button aria-pressed="true" data-w="1280">Desktop</button><button aria-pressed="false" data-w="390">Phone 390</button>
+      </div>
+      <a class="open" id="openLink" href="d-mashup.html" target="_blank" rel="noopener">Open full page</a>
+    </div>
+    <div class="stage" id="stage"><iframe class="frame" id="frame" title="Direction preview" src="d-mashup.html"></iframe></div>
+    <div class="dir" id="dirInfo"></div>
+  </section>
+
+  <section aria-labelledby="h-rec">
+    <h2 id="h-rec">Recommendation</h2>
+    <div class="rec" style="margin-bottom:14px">
+      <p><b>Update after review: D, the mashup, is the lead.</b> The owner preferred A's segmented cards over C's small text, so D builds on A and adds B's island and treemap and C's one-sentence answer. Its model comparison shows deterministic prices and why the pick was made; the cost-against-quality chart sits inside the quality check. One decision remains before building: whether the check pack should test several models in one run, which the quality chart needs to place more than one dot. The original recommendation follows, for the record.</p>
+    </div>
+    <div class="rec">
+      <p><b>Build C, Annotated, and borrow two pieces from A.</b> C answers the brief most directly: a stranger reads one sentence and knows the cost, the model and the risk; the inputs are a sentence with blanks instead of a form; and the two cost mistakes are marked on the prompt, where the fix happens. It also stays closest to the product's own rules in DESIGN.md (light-first, one raised surface, colour as state only). From A, take the hatched "uncapped" tail on the range bar, which is the clearest picture of a cap bounding risk without lowering the estimate, and the bottom sheet for long explanations on phones. B is the most striking but the wrong fit: it is dark-only, it turns everything into a card again, and its skyline flattens the cheap models to slivers, which hides the comparison a PM actually needs. The main cost of C is engineering: the blanks need accessible menus with free entry, the prompt markers need a mirror layer over the textarea, and the sankey needs a table fallback.</p>
+    </div>
+    <h3 style="margin-top:28px">Boundaries every direction keeps visible</h3>
+    <div class="keep">
+      <div>Estimates run on the page and offline; the shield or chips say so where the prompt is.</div>
+      <div>No API key and no model call; the check runs in the visitor's own AI tool.</div>
+      <div>Pasted evidence is labelled self-reported; demo replies are hatched and say "demo".</div>
+      <div>A stale run is grey with a clock, never a pass or a fail.</div>
+      <div>Prices carry their source and date.</div>
+      <div>The share link warns that it contains the prompt, and is built only on click.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const INFO = {
+  d: { fw: "Owner's mashup: A + B + C", name: "D · Mashup", file: "d-mashup.html",
+    moves: ["Uses the nine current models and the app's own estimate for the example (10 Dec 2026): GPT-6 Luna at $9.95 a month, Gemini 4 Hydrogen as the balanced step up, Gemini 4 Carbon as the safest. A, B and C keep the November lineup as exploration history.", "A's card system, dials, reply-cap tail, fix switches and evidence ring, in light and dark.", "B's floating rounded island carries the wordmark, the answer and its verification badge.", "B's treemap shows where the $33 goes; tap a block for why.", "C's one-sentence answer is the headline, with the range bar under it.", "Model comparison is deterministic price only: one row per model in price order, a bar split into replies, history and prompt (the treemap's colours), a range line, the multiple of the cheapest, and a tier glyph. \"Start here\" and \"Step up\" tags show the app's real pick rule: the cheapest model, then the first model in price order from a higher tier. Per month or per conversation; tap a row for rates; table view behind one button.", "The model name in the headline is a picker. Changing it rolls the changed numbers and letters like slot-machine reels, reshapes the money boxes, updates the island, badge and share card, and shows an amber nudge back to the cheapest model with one-tap switch.", "Cost against quality is tucked inside the quality check as a disclosure. It is a scatter modelled on intelligence-vs-price leaderboards: monthly cost on a log axis, your check's pass count on y, a shaded \"cheaper and good enough\" corner, and an untested lane."],
+    trade: "Placing more than one model on the quality chart means the check pack would need to test several models in one run. The public-index lens from the first draft is gone, since PRODUCT.md rules out global scores. Owner decision: the copied cost card and share link follow the model picked in the headline, and always list the cheapest as the alternative; picking anything but the recommendation shows a nudge back to it (hidden when the recommendation failed its check). Record this as a new DECISIONS.md entry when it is built." },
+  a: { fw: "apple-design", name: "A · Glance", file: "a-glance.html",
+    moves: ["A translucent bar carries the answer at all times; on phones it becomes a floating capsule once the card scrolls away.", "Inputs are instruments: a log slider, a row of chat bubbles for turns, and line-length glyphs for message and reply size.", "The reply-cap switch turns the hatched, open-ended tail of the range bar into a hard wall: risk bounded, estimate unchanged.", "Quality is a ring of four segments: dashed when untested, solid green when passed, grey when stale, hatched for demo.", "Every explanation is a popover anchored to its trigger, or a spring sheet on phones."],
+    trade: "Closest to today's layout, so the cheapest to ship. Still card-heavy, and the usage dials take a full row." },
+  b: { fw: "high-end-visual-design", name: "B · Bezel", file: "b-bezel.html",
+    moves: ["Asymmetric bento of double-bezel tiles on ink, each tile carrying one picture.", "Usage collapses to a rail of pills; each pill opens its own editor in place.", "Treemap for where the money goes; skyline with range whiskers and a 15× spread callout for the models.", "Findings become tickets with a big number and a pill button.", "Evidence is a medallion plus four sample cells; hovering a cell shows the real test question."],
+    trade: "The most striking first impression. Dark-only, card-on-card again, and the linear skyline makes the cheap models nearly invisible." },
+  c: { fw: "design-taste-frontend + emil-design-eng", name: "C · Annotated", file: "c-annotated.html",
+    moves: ["The answer is a sentence: \"Your support chatbot costs about $33 a month on GPT-5 mini\", with the range under it.", "A sankey shows three streams (replies, history, prompt) flowing into the month; tap a stream for why.", "Usage is one sentence with tappable blanks. No labels, hints or info dots.", "Findings are proofreader marks on the prompt: \"×2\" beside the repeated rule, \"∞\" where a reply cap is missing.", "Models sit on one log-scale ladder; the quality check is three icon steps and a 4-cell test strip."],
+    trade: "Most inviting and least wordy. Needs the most custom engineering: accessible blank menus, a marker layer over the textarea, a sankey table fallback." },
+};
+const frame = document.getElementById("frame"), stage = document.getElementById("stage");
+let dir = "d", W = 1280;
+function render() {
+  const i = INFO[dir];
+  if (!frame.src.endsWith(i.file)) frame.src = i.file;
+  document.getElementById("openLink").href = i.file;
+  const avail = stage.clientWidth - (innerWidth <= 760 ? 20 : 32);
+  const s = Math.min(1, avail / W), H = W === 390 ? 780 : 800;
+  frame.style.width = W + "px"; frame.style.height = H + "px"; frame.style.transform = `scale(${s})`;
+  stage.style.height = (H * s + (innerWidth <= 760 ? 20 : 32)) + "px";
+  frame.parentElement.style.justifyContent = s < 1 ? "flex-start" : "center";
+  document.getElementById("dirInfo").innerHTML = `<div><span class="fw">${i.fw}</span><h3>${i.name}</h3><ul>${i.moves.map(m => `<li>${m}</li>`).join("")}</ul></div><div><h3>Trade-off</h3><p>${i.trade}</p></div>`;
+  document.querySelectorAll("#segDir button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.d === dir)));
+  document.querySelectorAll("#segW button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.w === W)));
+}
+document.getElementById("segDir").onclick = e => { const b = e.target.closest("button"); if (b) { dir = b.dataset.d; render(); } };
+document.getElementById("segW").onclick = e => { const b = e.target.closest("button"); if (b) { W = +b.dataset.w; render(); } };
+new ResizeObserver(render).observe(stage);
+render();
+</script>
+</body>
+</html>
