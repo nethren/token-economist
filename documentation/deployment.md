@@ -61,7 +61,7 @@ viewport widths are both 390 px, with no horizontal overflow.
 ## Preview checks
 
 1. Confirm the title, favicon, canonical URL and social metadata.
-2. Load the default estimator and confirm the decision receipt renders.
+2. Load the default estimator and confirm the headline estimate and the cards render.
 3. Change a prompt and a volume assumption; confirm costs and findings update.
 4. Confirm live price refresh succeeds. Then block the request and confirm the
    dated bundled snapshot remains usable.

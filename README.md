@@ -9,7 +9,9 @@ documents, retries, caching, and a model reply. The cheapest option also needs
 a quality check before it earns a place in the PRD.
 
 With Token Economist, you turn a draft prompt and rough usage numbers into a
-live cost receipt across a curated set of OpenAI, Anthropic, and Google models. You can see
+one-sentence answer ("your support chatbot costs about $9.95 a month on GPT-6
+Luna") and a live comparison across a curated set of OpenAI, Anthropic, and
+Google models. You can see
 where the money goes, clean up expensive parts of the prompt, and copy the
 result into a PRD or ticket. The local Quality Lab lets you test a cheaper
 candidate against your own definition of “good enough.”
@@ -27,9 +29,12 @@ expected turns, retrieved context, output length, cache rate, and retries. The
 estimate updates with a monthly range for each model and names the cheapest
 usable starting point.
 
-The recommendation starts out marked **Unverified**. If the price looks good,
-run a few representative questions through the recommended model with the
+The recommendation starts out marked **Quality untested**. If the price looks
+good, run a few representative questions through the recommended model with the
 quality check. The badge changes only when a model passes the check you chose.
+You can show the cost on any other model by tapping its name in the headline;
+the page then says how much the recommendation would save and offers to switch
+back.
 
 ## Good fits
 
@@ -46,11 +51,12 @@ the sample prompt and add your own scale assumptions.
 
 ## What comes out of a run
 
-### Cost receipt
+### The estimate
 
 Set conversation volume, turns, prompt caching, tool usage, response length,
-retries, and batch work. You can compare per-request and monthly ranges across
-model tiers, then see how much each part of the request contributes.
+retries, and batch work. Every model is compared on the same usage, cheapest
+first, per month or per conversation, and the money boxes show how much each
+part of the request contributes.
 
 ### Prompt fixes with dollar estimates
 
@@ -61,8 +67,9 @@ You can apply supported fixes and let the tokenizer measure the result again.
 
 ### Cost card for the PRD
 
-Copy a Markdown cost card with the recommended model, projected spend, quality
-status, and assumptions. Share a browser link when a teammate needs to inspect
+Copy a Markdown cost card with the model in the headline, projected spend,
+quality status, and assumptions. When that isn't the recommendation, the card
+says so and names the cheaper recommended model beside it. Share a browser link when a teammate needs to inspect
 the same scenario. The link stores the prompt in its URL fragment, so treat it
 like any document that contains product work.
 
@@ -122,7 +129,7 @@ the app says so and uses the bundled prices.
 
 ```text
 src/core/        deterministic cost, token, lint, share, card, and check-pack logic
-src/components/  React interface and live decision receipt
+src/components/  React interface: headline, cards, Quality Lab
 tests/           offline evaluation and boundary tests
 DECISIONS.md     append-only product and engineering decision log
 ```

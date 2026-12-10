@@ -1174,3 +1174,54 @@ Correction to D40: the first scheduled run did start, at 18:21 UTC on
 2026-11-23, about 12 hours after its 06:17 slot. GitHub delays scheduled
 runs. The site still doesn't state a weekly cadence; that can change once a
 few more runs have landed on schedule.
+
+## 2026-12-11 — D42: Redesign v7, the answer as a sentence
+
+The owner found v6 too wordy: paragraphs of explanation and little to look
+at. They reviewed four mockup directions (`mockups/`, PR #13), picked a
+mashup of three, and asked for it to be built and shipped. DESIGN.md v7
+describes the system; this entry records the product decisions inside it.
+
+- **The answer is one sentence.** "Your support chatbot costs about $9.95 a
+  month on GPT-6 Luna." The feature name and the model are slots you can
+  change in place. Explanations moved behind the element they explain
+  (popovers, "Why", panels that open), so the page reads at a glance.
+- **Any model can be shown in the headline.** Every estimate already exists
+  on the page, so picking a model only changes which one is shown. Nothing
+  is recalculated or fetched. The recommendation itself doesn't change:
+  "Start here" stays on the cheapest model.
+- **The cost card and share link follow the pick** (owner's decision).
+  `renderCard` takes an optional `picked` estimate. When it differs from the
+  recommendation, the card leads with "Chosen model", says it was chosen
+  over the recommendation and how much more it costs, and keeps the
+  recommendation, its reason and the shortlist beneath. The share link
+  stores the picked model in `referenceId`, which already existed, so old
+  links keep working. Without a pick the card is unchanged, byte for byte
+  (tested).
+- **The page nudges back to the recommendation** (owner's decision). While
+  another model is shown, a quiet line under the headline says how much
+  cheaper the recommendation is and offers "Switch back", and the floating
+  island keeps an amber "Not optimal" segment that switches back on tap.
+  Neither appears when the recommendation failed its check, since stepping
+  up is then the right call. The wording never claims more than the
+  evidence: "passed your check" appears only for a current, self-reported
+  run on this prompt.
+- **The model comparison shows prices only.** One row per model, cheapest
+  first, on one linear scale, each bar split by that model's own cost
+  parts, with the multiple of the cheapest and the shortlist's "Start
+  here", "Balanced" and "Safest" tags. Quality against cost moved inside
+  the Quality card, because it needs a check you ran: a scatter of monthly
+  cost (log scale) against the share of your check each tested model
+  passed. Untested, stale and demo runs sit on a lane below the axis and
+  never count as results.
+- **Nothing else changed in behaviour.** Estimation, linting, scoring, the
+  check pack, the price check, the offline guarantee and the provenance
+  rules are untouched. The Quality Lab is the same component inside a panel.
+  The usage controls keep every way in that the form had: exact numbers,
+  measuring an example, and "not sure yet".
+
+Verification: lint, 141 tests, build and bundle guard pass. Checked in the
+browser at 1440px and 390px in light and dark with no horizontal overflow
+and no console errors: model picking both ways, the nudge and the island,
+the card following the pick, Start blank and Undo, and the Quality Lab with
+its dev demo states.

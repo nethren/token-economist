@@ -150,6 +150,54 @@ describe("cost card", () => {
     expect(card).toContain("This card carries demo data only");
     expect(card).not.toContain("Quality evidence is self-reported");
   });
+
+  // D42: the card follows the model picked in the headline, and still names
+  // the cheaper recommendation that was passed over.
+  it("leads with a picked model and keeps the recommendation beside it", () => {
+    const estimates = estimateAll(BLOATED_PROMPT, DEFAULT_ASSUMPTIONS, MODELS);
+    const recommendation = recommend(estimates, [], "fp")!;
+    const picked = estimates.find((e) => e.model.id === PRICIEST.id)!;
+    const base = {
+      featureName: "Ticket classifier",
+      prompt: BLOATED_PROMPT,
+      estimates,
+      assumptions: DEFAULT_ASSUMPTIONS,
+      findings: [],
+      runs: [],
+      recommendation,
+      currentFingerprint: "fp",
+      generatedAt: "2026-07-12",
+    };
+    const card = renderCard({ ...base, picked });
+    expect(card).toContain(`## Chosen model: **${picked.model.displayName}** ⚠️ unverified`);
+    expect(card).toContain(`### Recommended: ${recommendation.estimate.model.displayName}`);
+    expect(card).toContain(`${fmtUSD(picked.costPerMonth.point - recommendation.estimate.costPerMonth.point)}/mo less`);
+    expect(card.indexOf("Chosen model")).toBeLessThan(card.indexOf("### Recommended"));
+    // Picking the recommendation itself, or nothing, gives the usual card.
+    const usual = renderCard(base);
+    expect(renderCard({ ...base, picked: recommendation.estimate })).toBe(usual);
+    expect(usual).not.toContain("Chosen model");
+  });
+
+  it("marks a picked model's own check as stale when it ran on another prompt", () => {
+    const estimates = estimateAll(BLOATED_PROMPT, DEFAULT_ASSUMPTIONS, MODELS);
+    const picked = estimates.find((e) => e.model.id === PRICIEST.id)!;
+    const run = { ...fakeRun(PRICIEST.id, [true, true, true]), ranAgainst: "other" };
+    const card = renderCard({
+      featureName: "Ticket classifier",
+      prompt: BLOATED_PROMPT,
+      estimates,
+      assumptions: DEFAULT_ASSUMPTIONS,
+      findings: [],
+      runs: [run],
+      recommendation: recommend(estimates, [run], "fp"),
+      currentFingerprint: "fp",
+      picked,
+      generatedAt: "2026-07-12",
+    });
+    expect(card).toContain("⚠️ unverified (check out of date)");
+    expect(card).not.toContain("✅ passed your check");
+  });
 });
 
 /**

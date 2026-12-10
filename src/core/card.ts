@@ -347,6 +347,10 @@ export function renderCard(opts: {
   /** Fingerprint of the prompt + reply cap the card describes, so runs
    *  collected against anything else are marked rather than counted. */
   currentFingerprint: string;
+  /** The model the author chose to show, when it is not the recommendation.
+   *  The card then leads with it and still names the recommendation, so a
+   *  reader always sees the cheaper option that was passed over (D42). */
+  picked?: ModelEstimate | null;
   generatedAt?: string; // injectable for deterministic tests
 }): string {
   const { featureName, estimates, assumptions: a, findings, runs, recommendation } = opts;
@@ -359,7 +363,56 @@ export function renderCard(opts: {
   lines.push(`*Generated ${date} by Token Economist. All costs are estimates with stated assumptions — ranges, not quotes.*`);
   lines.push("");
 
-  if (rec) {
+  const chosen =
+    rec && opts.picked && opts.picked.model.id !== rec.estimate.model.id ? opts.picked : null;
+
+  if (rec && chosen) {
+    const c = chosen;
+    const run = runs.find((r) => r.modelId === c.model.id);
+    const st = run ? summarizeRun(run) : null;
+    const fresh = run !== undefined && run.ranAgainst === opts.currentFingerprint;
+    const badge =
+      st && fresh && st.state === "passed"
+        ? " ✅ passed your check"
+        : run && !fresh
+          ? " ⚠️ unverified (check out of date)"
+          : " ⚠️ unverified";
+    const r = rec.estimate;
+    const diff = c.costPerMonth.point - r.costPerMonth.point;
+    lines.push(`## Chosen model: **${c.model.displayName}**${badge}`);
+    lines.push("");
+    lines.push(
+      `Chosen by the author instead of the recommendation. ${r.model.displayName} would cost ${fmtUSD(r.costPerMonth.point)}/mo for the same usage` +
+        (diff > 0 ? `, ${fmtUSD(diff)}/mo less.` : "."),
+    );
+    lines.push("");
+    lines.push(
+      `- **Per conversation:** ${fmtBand(c.costPerConversation.low, c.costPerConversation.high)} (point ${fmtUSD(c.costPerConversation.point)})`,
+    );
+    lines.push(
+      `- **Per month at ${a.requestsPerMonth.toLocaleString("en-US")} conversations:** ${fmtBand(c.costPerMonth.low, c.costPerMonth.high)} (point ${fmtUSD(c.costPerMonth.point)})`,
+    );
+    const split = fmtBreakdown(c.breakdown);
+    if (split) lines.push(`- **Where the money goes:** ${split}`);
+    lines.push("");
+    lines.push(`### Recommended: ${r.model.displayName}${rec.verified ? " ✅ quality-checked" : " ⚠️ unverified"}`);
+    lines.push("");
+    lines.push(`${rec.reason}`);
+    lines.push("");
+    lines.push(`- **Per month:** ${fmtBand(r.costPerMonth.low, r.costPerMonth.high)} (point ${fmtUSD(r.costPerMonth.point)})`);
+    if (rec.shortlist.length > 1) {
+      lines.push("");
+      lines.push(`**Decision shortlist:**`);
+      for (const s of rec.shortlist) {
+        lines.push(
+          `- ${s.label}: ${s.estimate.model.displayName} — ${fmtUSD(s.estimate.costPerMonth.point)}/mo (${fmtBand(s.estimate.costPerMonth.low, s.estimate.costPerMonth.high)})`,
+        );
+      }
+    }
+    lines.push("");
+  }
+
+  if (rec && !chosen) {
     const e = rec.estimate;
     lines.push(`## Recommendation: **${e.model.displayName}**${rec.verified ? " ✅ quality-checked" : " ⚠️ unverified"}`);
     lines.push("");

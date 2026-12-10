@@ -1,112 +1,94 @@
-# Design — Ink & cobalt (v6)
+# Design — Island (v7)
 
-The current system. Earlier concepts are summarized at the bottom as history;
-**v6 supersedes them**. v5 (warm paper + brick red + Geist) read as the 2026
-AI default and hid the answer from first-time visitors; v6 keeps v5's
-light-first structure and honest-number principles, and changes the surface,
-the type, the layout and the first impression. See DECISIONS.md D30.
-
-The owner's APIFit project was the reference for taste: a neutral canvas
-carrying a trace of the accent's hue (never cream), one deep accent, a
-near-black dark mode with raised panels, readable working copy, dividers
-instead of boxed cards, and motion only in response to the user. The typeface
-is deliberately its own (Hanken Grotesk, D32), not APIFit's.
+The current system. Earlier versions are summarized at the bottom as history;
+**v7 supersedes them** (DECISIONS.md D42). It was chosen from four mockup
+directions, which stay in `mockups/` for reference.
 
 ## Principles
 
-- **Lead with the answer.** A first visit opens on a labelled example with the
-  estimate already on screen. The example is named as one, with a one-click
-  way to start blank.
-- **One raised surface.** The estimate is the only card. Inputs sit on the
-  canvas; the quality check, detail and "How it works" are separated by rules
-  and space, so the page reads as one document.
-- **The range is the hero.** The monthly figure is drawn with its likely range
-  as a band beneath it (0-anchored, so the width of the uncertainty is
-  honest). That band is the one bold element; everything around it is quiet.
-- **The answer follows you.** Once the verdict scrolls away, a compact copy
-  (model, cost, range, badge) appears in the header on wide screens and as a
-  bottom bar on phones.
-- **Colour means one thing.** Cobalt is actions, selection and the recommended
-  pick. Green, amber and red are state only (quality-checked, unverified,
-  error). Chart series use a validated categorical palette, never state colours.
+- **The answer is a sentence.** "Your support chatbot costs about $9.95 a
+  month on GPT-6 Luna." Everything else on the page supports that line.
+- **Pictures first, words on request.** Every message is a visual (range
+  bar, money boxes, price rows, evidence ring, tags, chips). The full
+  explanation sits behind the element it explains: a popover, a "Why", or a
+  panel that opens. Summaries are one short sentence with one supporting line.
+- **One raised layer per job.** Cards group what belongs together; the
+  headline sits on the canvas above them.
+- **Colour means one thing.** Cobalt is "this one": the pick, actions,
+  selection. Cost parts use a five-step cobalt ramp for the model in focus
+  and a matching grey ramp for every other model, so the recommendation is
+  the only coloured thing in a comparison. Green, amber and red are state
+  only (passed, risk, failed).
+- **Honesty made visible.** The range bar starts at $0, the uncapped overrun
+  is a hatched tail that a reply limit turns into a wall, demo runs are
+  hatched, out-of-date checks are grey and never pass or fail.
+- **Motion answers the user.** Nothing animates on load.
 
 ## Colour
 
 Tokens live in `src/index.css`: light on `:root`, dark on
-`:root[data-theme="dark"]`. `public/theme.js` sets `data-theme` before first
-paint (a same-origin file, because the CSP allows no inline script).
+`:root[data-theme="dark"]` (set before first paint by `public/theme.js`).
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--canvas` | `#f8f9fb` | `#0c0e12` | page |
-| `--surface` | `#ffffff` | `#171a20` | the estimate, inputs |
-| `--sunken` | `#f0f2f6` | `#101217` | tracks, code, disabled |
-| `--ink` / `-soft` / `-faint` | `#171a21` / `#454b5a` / `#5f6677` | `#e8eaf0` / `#b3b9c6` / `#9098a8` | text ramp |
-| `--control-border` | `#8c93a3` | `#6f7788` | input boundaries (≥3:1) |
-| `--accent` | `#2748c9` | `#8fa6ff` | actions, selection, recommended pick |
+| `--canvas` / `--surface` / `--fill` | `#f5f5f7` / `#ffffff` / `#f0f1f4` | `#0b0c0f` / `#1a1b20` / `#24262c` | page, cards, tiles and controls |
+| `--ink` / `-2` / `-3` | `#1d1d1f` / `#474b57` / `#636877` | `#f2f3f5` / `#bcc1cb` / `#9198a6` | text ramp, every pair at least 4.5:1 on its ground |
+| `--accent` | `#2748c9` | `#8fa6ff` | the pick, actions, selection |
+| `--a1`…`--a5` | cobalt ramp | cobalt ramp, inverted lightness | cost parts in focus: replies, thinking, history, tools, prompt (fixed per driver, never per rank) |
+| `--g1`…`--g5` | grey ramp | grey ramp | the same parts for models not in focus |
 | `--good` / `--warn` / `--bad` | `#1d7a45` / `#8a5a00` / `#b42318` | `#6fcf97` / `#e3c07a` / `#f19a90` | state only |
-| `--series-1…5` | dataviz default slots 1–5 | dark steps | money split, by entity |
 
-Measured contrast: every text pair ≥4.5:1 in both themes (lowest: green on
-its tint, 4.72:1 light); control borders 3.08:1 light, 3.88:1 dark. The
-series palette passes the dataviz validator in both modes (worst adjacent CVD
-ΔE 9.1 light / 8.4 dark); three light slots sit under 3:1 against white, so
-every segment carries a visible label with its percentage and dollar amount.
-The bar keeps a fixed entity order so neighbours never change; only the legend
-sorts by share.
+Text on each ramp tone uses its own `--on-a*` colour, chosen for contrast.
+Every box and bar segment is labelled, so tone is never the only cue.
 
 ## Type
 
-Hanken Grotesk (variable, OFL, self-hosted via `@fontsource-variable/hanken-grotesk`)
-for every role, numbers included via tabular figures. Chosen by the owner from
-rendered comparisons against Public Sans and Schibsted Grotesk: compact,
-slightly warm, and its figures are tabular by default. Geist Mono only where text is
-pasted or raw: the prompt box, sample boxes, reply boxes, the Markdown card.
-Fixed rem scale, about 1.2: 12 / 13 / 15 / 17 / 20 / 26 / 40, and the 64px
-monthly figure. Nothing below 12px. Headings sentence case; no tracked
-uppercase labels anywhere.
+Hanken Grotesk (variable, self-hosted) for every role, numbers in tabular
+figures; Geist Mono only for pasted text (the prompt, samples, replies, the
+card). Ladder: headline sentence 34–70px (fluid), card summary 22px, body
+15px, labels 13px, captions 12px. Display sizes use negative tracking.
 
 ## Layout
 
-- Sticky app bar: wordmark (Token 440 / **Economist** 700), the answer
-  preview, How it works, GitHub, theme icon button. Solid background, no blur:
-  the preview becomes a fixed bottom bar on phones, and a filtered ancestor
-  would trap it.
-- Intro: a question headline, one paragraph, the example notice.
-- Workspace ≥960px: inputs 5fr | estimate 7fr. Below that, one column.
-- Steps are numbered 1–3 because the decision really is that sequence.
-- Quality check: full width, three parts (describe, run it in your own tool,
-  paste back) divided by rules: three across from 1200px; describe beside
-  run-over-paste from 760px; stacked below. It tests the recommended model by
-  default and starts with the loaded example's test inputs and pass rule.
-- Full comparison table and Markdown card in disclosures; "How it works" is an
-  open section with the portfolio and GitHub links.
-- Page max 1360px; gutter `clamp(16px, 4vw, 48px)`.
+- **Island**: a floating, translucent pill at the top. It holds the wordmark
+  and site links, grows to carry the answer (model, monthly cost, quality)
+  once the headline scrolls away, and keeps an amber "Not optimal" segment
+  while a non-recommended model is shown.
+- **Headline**: full width. Feature name and model are dotted-underline
+  slots. Under it: the range bar, then chips (quality, volume, why a range,
+  thinking left out), then the "Switch back" line when it applies.
+- **Cards on a 12-column grid** (max 1160px, 16px gaps; one column below
+  980px): Prompt (5) and Usage (7); Where it goes (4) and Models (8); Make it
+  cheaper (12); Quality (12) with the Quality Lab and quality-against-cost
+  inside; Share (12); How it works (12).
+- Every card: 24px padding (20 on phones), a 32px header row (icon tile,
+  label, controls on the right), a 22px summary sentence, a 14px supporting
+  line, then the picture.
 
 ## Components and motion
 
-- One button shape (8px radius, 40px, 32px small). Example chips use
-  `aria-pressed` and turn cobalt when active.
-- `VerifyBadge` (`src/components/Badge.tsx`) is the single source for the
-  verification state in the result, the header preview and the quality check.
-- Replacing the user's own prompt or changing an assumption from a suggestion
-  (an example, an applied fix, a one-click cap or caching, start blank) shows
-  a toast with Undo.
-- Suggestions: title and amount on one row, the full explanation beneath, then
-  the action. The reply-length finding shows "Caps up to $X/mo of overrun" in
-  neutral ink, because a cap bounds risk rather than lowering the estimate.
-  Findings beyond the top three open in place.
-- Dark mode opens body text slightly (line-height 1.62, +0.008em tracking) so
-  light-on-dark reads with the same weight as dark-on-light.
-- Motion is state change only, all under 330ms with strong ease-out curves:
-  the count-up on the figure, the range band and model bars re-pricing
-  (transforms), the badge swap, the preview sliding in, the toast entering
-  (`@starting-style`), press scale 0.97. No page-load choreography. Reduced
-  motion removes durations.
-- Z-index scale: sticky 20, preview 30, toast 40, tooltip 50, skip link 60.
+- Springs: a critically damped `linear()` spring for movement and panels, a
+  light bounce for switches and the reply-limit wall, a strong ease-out for
+  feedback. Exits are faster than entrances.
+- Slot-machine reels: when the shown model changes, each changed character
+  of the price, name and amounts rolls on its own reel, staggered 34ms, up
+  for a pricier model and down for a cheaper one.
+- Sliding segmented controls; one expand pattern everywhere (height on a
+  spring, content fading with it); popovers scale in from their trigger.
+- Every pressable thing scales slightly on press. Hovers are gated to
+  pointer devices. Reduced motion swaps instead of moving; reduced
+  transparency makes the island and popovers solid.
+- Z-index scale: island 20, toast 40, popover 50, skip link 60.
 
 ---
 # History (superseded)
+
+## v6 — Ink & cobalt, open on the answer (2026-09-24 to 2026-12-11)
+A neutral canvas, one cobalt accent, Hanken Grotesk, and a two-column page
+that opened on a worked example with the estimate as the only raised card.
+Replaced (D42) because it explained itself in paragraphs: about 900 words on
+first load, 13 paragraphs of 15+ words, the cost 1,800px down on a phone and
+the quality check 3,700px down.
 
 ## v5 — editorial, light-first (2026-07-25 to 2026-09-24)
 Warm paper `#f6f4ef` with a brick-red accent, Geist + Geist Mono for numbers,

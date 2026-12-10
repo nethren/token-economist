@@ -1,17 +1,11 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import "./App.css";
 import { MODELS, fmtTier, listPriceNote, modelCountWord, pricesOn } from "./core/models";
-import {
-  autoLoadPrices,
-  fetchLivePrices,
-  rememberPrices,
-  PRICE_SOURCE_NAME,
-} from "./core/livePrices";
+import { autoLoadPrices, fetchLivePrices, rememberPrices, PRICE_SOURCE_NAME } from "./core/livePrices";
 import { countBaseTokens, wordsFromTokens } from "./core/tokenizer";
-import { INPUT_SIZES, OUTPUT_SIZES } from "./core/sizes";
 import { estimateAll } from "./core/estimate";
 import { lintPrompt } from "./core/lint";
-import { fmtBand, fmtUSD, recommend, renderCard } from "./core/card";
+import { fmtUSD, recommend, renderCard } from "./core/card";
 import { runFingerprint } from "./core/measure";
 import {
   DEFAULT_ASSUMPTIONS,
@@ -20,13 +14,18 @@ import {
   type MeasureRun,
   type ScaleAssumptions,
 } from "./core/types";
-import { ModelTable } from "./components/ModelTable";
 import { QualityLab } from "./components/QualityLab";
-import { SizeField } from "./components/SizeField";
-import { Receipt } from "./components/Receipt";
-import { VerifyBadge } from "./components/Badge";
 import { PRESETS, type FeaturePreset } from "./core/presets";
 import { decodeShareState, encodeShareState } from "./core/share";
+import { Hero } from "./components/Hero";
+import { Island } from "./components/Island";
+import { MoneyBoxes } from "./components/MoneyBoxes";
+import { ModelsCard } from "./components/ModelsCard";
+import { FixesCard } from "./components/FixesCard";
+import { UsageCard } from "./components/UsageCard";
+import { QualityCard } from "./components/QualityCard";
+import { evidenceBadge, evidenceFor } from "./components/evidence";
+import { Icon, Segmented } from "./components/ui";
 
 /** The registry as priced today: an announced price change applies from its
  *  date (D39). Everything downstream, including the list check, starts here. */
@@ -77,87 +76,6 @@ type Snapshot = {
   labSeed: LabSeed;
 };
 
-/** A small hover/focus target that reveals a plain-language explanation.
- *  Renders its own popover (the native title tooltip is slow and unstyleable)
- *  and stays keyboard reachable. `what` defines; `tip` gives a practical hint. */
-function InfoDot({ what, tip }: { what: string; tip?: string }) {
-  return (
-    <span className="info" tabIndex={0} role="note" aria-label={tip ? `${what} ${tip}` : what}>
-      i
-      <span className="info-bubble" role="tooltip">
-        <span className="tip-what">{what}</span>
-        {tip && <span className="tip-hint">{tip}</span>}
-      </span>
-    </span>
-  );
-}
-
-/** A monthly volume is hard to picture; the daily rate it implies is not, and
- *  the mismatch is where an order-of-magnitude slip shows up. */
-function perDayHint(perMonth: number): string {
-  if (perMonth <= 0) return "";
-  const perDay = perMonth / 30;
-  if (perDay < 1) return `about ${Math.round(perMonth / 4.3)} a week`;
-  return `about ${Math.round(perDay).toLocaleString("en-US")} a day`;
-}
-
-function NumField({
-  label,
-  value,
-  onChange,
-  min = 0,
-  step = 1,
-  hint,
-  what,
-  tip,
-  id,
-  wide = false,
-}: {
-  label: string;
-  value: number | null;
-  onChange: (n: number | null) => void;
-  min?: number;
-  step?: number;
-  hint?: string;
-  what?: string;
-  tip?: string;
-  id?: string;
-  wide?: boolean;
-}) {
-  return (
-    <label className={wide ? "field wide" : "field"} id={id}>
-      <span>
-        {label}
-        {what && <InfoDot what={what} tip={tip} />}
-      </span>
-      <input
-        type="number"
-        inputMode="numeric"
-        min={min}
-        step={step}
-        value={value ?? ""}
-        placeholder="—"
-        onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
-      />
-      {hint && <span className="hint">{hint}</span>}
-    </label>
-  );
-}
-
-/** Numbered because the steps are a real sequence: the decision is made in
- *  this order. */
-function StepHead({ n, title, id, aside }: { n: number; title: string; id: string; aside?: ReactNode }) {
-  return (
-    <div className="step-head">
-      <span className="step-n" aria-hidden="true">
-        {n}
-      </span>
-      <h2 id={id}>{title}</h2>
-      {aside && <div className="step-aside">{aside}</div>}
-    </div>
-  );
-}
-
 function Mark() {
   return (
     <svg className="mark" viewBox="0 0 28 28" aria-hidden="true">
@@ -172,7 +90,7 @@ function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }
   const dark = theme === "dark";
   const label = dark ? "Switch to light mode" : "Switch to dark mode";
   return (
-    <button className="icon-btn" onClick={onToggle} aria-label={label} title={label}>
+    <button type="button" className="ib" onClick={onToggle} aria-label={label} title={label}>
       {dark ? (
         <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
           <circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -218,14 +136,16 @@ export default function App() {
   // Lives here rather than inside the Lab because it is part of the
   // configuration a quality result is valid for.
   const [labMaxTokens, setLabMaxTokens] = useState(300);
+  // The model the headline shows when the author picked one other than the
+  // recommendation (D42). A shared link carries it.
+  const [pickedId, setPickedId] = useState<string | null>(RESTORED?.referenceId ?? null);
   const [copied, setCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [copyError, setCopyError] = useState("");
   const [models, setModels] = useState(PRICED_MODELS);
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [toast, setToast] = useState<{ id: number; text: string; undo?: Snapshot } | null>(null);
-  const [verdictEl, setVerdictEl] = useState<HTMLDivElement | null>(null);
-  const [verdictInView, setVerdictInView] = useState(true);
+  const [away, setAway] = useState(false);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const [priceStatus, setPriceStatus] = useState<
     | { kind: "loading" }
@@ -247,6 +167,15 @@ export default function App() {
     };
     mq.addEventListener("change", follow);
     return () => mq.removeEventListener("change", follow);
+  }, []);
+
+  // No page-load motion: transitions are held until the first state has
+  // painted, so nothing animates in from its defaults.
+  useEffect(() => {
+    const id = requestAnimationFrame(() =>
+      requestAnimationFrame(() => document.documentElement.classList.remove("preload")),
+    );
+    return () => cancelAnimationFrame(id);
   }, []);
 
   const toggleTheme = () => {
@@ -283,20 +212,6 @@ export default function App() {
       cancelled = true;
     };
   }, []);
-
-  // The answer follows the reader: once the verdict scrolls out of view, a
-  // compact copy appears in the header (desktop) or a bottom bar (phone).
-  useEffect(() => {
-    if (!verdictEl) {
-      setVerdictInView(true);
-      return;
-    }
-    const io = new IntersectionObserver(([entry]) => setVerdictInView(entry.isIntersecting), {
-      rootMargin: "-64px 0px 0px 0px",
-    });
-    io.observe(verdictEl);
-    return () => io.disconnect();
-  }, [verdictEl]);
 
   useEffect(() => {
     if (!toast) return;
@@ -338,6 +253,25 @@ export default function App() {
     [deferredPrompt, assumptions, referenceModel, models],
   );
 
+  // What the headline shows: the author's pick when there is one, otherwise
+  // the recommendation.
+  const recEstimate = recommendation?.estimate ?? null;
+  const pickedEstimate =
+    pickedId && recEstimate && pickedId !== recEstimate.model.id
+      ? (estimates.find((e) => e.model.id === pickedId) ?? null)
+      : null;
+  const shown = pickedEstimate ?? recEstimate;
+
+  // Which way the shown price moved, so the reels roll the right way.
+  const lastPoint = useRef<number | null>(null);
+  const dirRef = useRef(0);
+  const point = shown?.costPerMonth.point ?? null;
+  if (point !== lastPoint.current) {
+    dirRef.current = lastPoint.current === null || point === null ? 0 : point > lastPoint.current ? 1 : -1;
+    lastPoint.current = point;
+  }
+  const dir = dirRef.current;
+
   const card = useMemo(
     () =>
       renderCard({
@@ -349,18 +283,23 @@ export default function App() {
         runs,
         recommendation,
         currentFingerprint: fingerprint,
+        picked: pickedEstimate,
       }),
-    [
-      featureName,
-      deferredPrompt,
-      estimates,
-      assumptions,
-      findings,
-      runs,
-      recommendation,
-      fingerprint,
-    ],
+    [featureName, deferredPrompt, estimates, assumptions, findings, runs, recommendation, fingerprint, pickedEstimate],
   );
+
+  // The island carries the answer once the headline sentence scrolls away.
+  const hasAnswer = recEstimate !== null;
+  useEffect(() => {
+    const el = document.querySelector("#result .sentence");
+    if (!el) {
+      setAway(false);
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => setAway(!e.isIntersecting), { rootMargin: "-80px 0px 0px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasPrompt, hasAnswer]);
 
   const activeExample = PRESETS.find((p) => p.prompt === prompt) ?? null;
 
@@ -375,8 +314,7 @@ export default function App() {
     setToast(null);
   };
 
-  const offerUndo = (text: string, before: Snapshot) =>
-    setToast({ id: Date.now(), text, undo: before });
+  const offerUndo = (text: string, before: Snapshot) => setToast({ id: Date.now(), text, undo: before });
 
   const applyFix = (f: LintFinding) => {
     if (!f.apply) return;
@@ -411,8 +349,9 @@ export default function App() {
     setPrompt(p.prompt);
     setAssumptions(p.assumptions);
     setLabSeed(p.check);
-    // Remounts the size fields, so a template's values show as the named size
-    // they are rather than staying in whichever entry mode was open.
+    setPickedId(null);
+    // Remounts the size controls, so a template's values show as the named
+    // size they are rather than staying in whichever entry mode was open.
     setFormSeq((n) => n + 1);
     if (ownWork) offerUndo(`Loaded the ${p.name.toLowerCase()} example in place of your prompt.`, before);
   };
@@ -423,6 +362,7 @@ export default function App() {
     setPrompt("");
     setAssumptions(DEFAULT_ASSUMPTIONS);
     setLabSeed(null);
+    setPickedId(null);
     setFormSeq((n) => n + 1);
     offerUndo("Cleared the example.", before);
     promptRef.current?.focus();
@@ -459,7 +399,7 @@ export default function App() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      setCopyError('Copy was blocked. Open “The Markdown card” below to select and copy the text.');
+      setCopyError("Copy was blocked. Select the card text above and copy it from there.");
     }
   };
 
@@ -470,7 +410,7 @@ export default function App() {
       featureName,
       prompt,
       assumptions,
-      referenceId: referenceModel.id,
+      referenceId: (shown?.model ?? referenceModel).id,
     });
     history.replaceState(null, "", `#${hash}`);
     setCopyError("");
@@ -479,32 +419,53 @@ export default function App() {
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 1800);
     } catch {
-      setCopyError('Copy was blocked. The share link is now in your address bar; copy it from there. It includes your prompt.');
+      setCopyError("Copy was blocked. The share link is now in your address bar; copy it from there. It includes your prompt.");
     }
   };
 
-  const verified = recommendation?.verified ?? false;
-  const qStatus = recommendation?.status ?? null;
-  const showPeek = hasPrompt && recommendation !== null && !verdictInView;
+  const pick = (id: string) => setPickedId(recEstimate && id === recEstimate.model.id ? null : id);
 
-  const exampleButtons = (
-    <div className="examples" role="group" aria-label="Examples">
-      {PRESETS.map((p) => (
-        <button
-          key={p.id}
-          className="chip"
-          aria-pressed={activeExample?.id === p.id}
-          title={p.blurb}
-          onClick={() => applyPreset(p)}
-        >
-          {p.name}
+  const evidence = shown ? evidenceFor(runs, shown.model.id, fingerprint) : null;
+  const badge = evidence ? evidenceBadge(evidence) : null;
+  const recEvidence = recEstimate ? evidenceFor(runs, recEstimate.model.id, fingerprint) : null;
+  const recFailed = recEvidence?.kind === "run" && recEvidence.st.state === "failed";
+  // Off the recommendation, and the recommendation hasn't failed its check:
+  // the page nudges back (D42). After a failed check, stepping up is right.
+  const notOptimal = pickedEstimate !== null && recEstimate !== null && !recFailed;
+  const saving = notOptimal ? pickedEstimate.costPerMonth.point - recEstimate.costPerMonth.point : 0;
+
+  let nudge: ReactNode = null;
+  if (notOptimal) {
+    const recName = recEstimate.model.displayName;
+    const pickEv = evidenceFor(runs, pickedEstimate.model.id, fingerprint);
+    const recPassed = recEvidence?.kind === "run" && recEvidence.st.state === "passed";
+    const pickPassed = pickEv.kind === "run" && pickEv.st.state === "passed";
+    const times = pickedEstimate.costPerMonth.point / recEstimate.costPerMonth.point;
+    const lead = (
+      <b>
+        {recName} is {fmtUSD(saving)} a month cheaper
+      </b>
+    );
+    nudge = (
+      <>
+        {recPassed && pickPassed ? (
+          <>Both passed your check, but {lead}.</>
+        ) : recPassed ? (
+          <>{lead} and passed your check.</>
+        ) : (
+          <>
+            {lead} for the same usage. Test it before paying {times.toFixed(times >= 10 ? 0 : 1)}× more.
+          </>
+        )}{" "}
+        <button type="button" className="back" onClick={() => setPickedId(null)}>
+          Switch back
         </button>
-      ))}
-    </div>
-  );
+      </>
+    );
+  }
 
   const priceNote = (
-    <p className="price-note">
+    <>
       {priceStatus.kind === "loading" && "Checking prices against a public list…"}
       {priceStatus.kind === "snapshot" &&
         `Using the providers' published prices${priceStatus.note ? ` (${priceStatus.note})` : ""}.`}
@@ -514,26 +475,58 @@ export default function App() {
           {priceStatus.via === "cache" ? " (cached)" : ""}.
           {models
             .filter((m) => m.priceSource !== "live" && listPriceNote(m) !== null)
-            .map(
-              (m) =>
-                ` ${m.displayName}: the list shows ${fmtTier(m.listPrice!)}, so the provider's ${fmtTier(m)} is used.`,
-            )}
+            .map((m) => ` ${m.displayName}: the list shows ${fmtTier(m.listPrice!)}, so the provider's ${fmtTier(m)} is used.`)}
           {priceStatus.updated.length > 0 &&
             ` Using the list's price for ${priceStatus.updated.join(", ")}: our copy of the provider's price is out of date.`}
           {priceStatus.missing.length > 0 && ` Not on the list: ${priceStatus.missing.join(", ")}.`}
         </>
       )}
-      {priceStatus.kind === "error" &&
-        `Price refresh failed (${priceStatus.message}). Using the last known prices.`}{" "}
+      {priceStatus.kind === "error" && `Price refresh failed (${priceStatus.message}). Using the last known prices.`}{" "}
       <button
+        type="button"
         className="link-btn"
         onClick={updatePrices}
         disabled={priceStatus.kind === "loading"}
-        title={`Downloads today's public price list from ${PRICE_SOURCE_NAME} and checks the prices against it. Your prompt is never sent. The hosted site also uses Cloudflare for traffic and performance analytics.`}
+        title={`Downloads today's public price list from ${PRICE_SOURCE_NAME} and checks the prices against it. Your prompt is never sent.`}
       >
         Check again
       </button>
-    </p>
+    </>
+  );
+
+  const kicker = RESTORED?.referenceNote ? (
+    <>
+      <Icon name="link" />
+      <span>{RESTORED.referenceNote}</span>
+    </>
+  ) : activeExample ? (
+    <>
+      <Icon name="flask" />
+      <span>
+        Example: {activeExample.name.toLowerCase()}.{activeExample.draftNote ? ` ${activeExample.draftNote}` : ""}
+      </span>
+      <button type="button" className="link-btn" onClick={startBlank}>
+        Start blank
+      </button>
+    </>
+  ) : (
+    <>
+      <Icon name="lock-simple" />
+      <span>Worked out on this device. Your prompt never leaves it.</span>
+    </>
+  );
+
+  const examples = (
+    <Segmented
+      label="Examples"
+      className="examples"
+      value={activeExample?.id ?? null}
+      onChange={(id) => {
+        const p = PRESETS.find((x) => x.id === id);
+        if (p) applyPreset(p);
+      }}
+      options={PRESETS.map((p) => ({ value: p.id, label: p.name, title: p.blurb }))}
+    />
   );
 
   return (
@@ -542,359 +535,217 @@ export default function App() {
         Skip to the estimate
       </a>
 
-      <header className="appbar">
-        <a className="wordmark" href="#top" aria-label="Token Economist, back to top">
-          <Mark />
-          <span className="wordmark-text">
-            <span>Token</span>
-            <b>Economist</b>
-          </span>
-        </a>
+      <Island
+        shown={hasPrompt ? shown : null}
+        away={away}
+        notOptimal={notOptimal}
+        saving={saving}
+        onSwitchBack={() => setPickedId(null)}
+        badge={badge}
+        dir={dir}
+        mark={<Mark />}
+        themeToggle={<ThemeToggle theme={theme} onToggle={toggleTheme} />}
+        repoUrl={REPO_URL}
+      />
 
-        {recommendation && (
-          <div className="peek" data-show={showPeek} inert={!showPeek}>
-            <span className="peek-model">{recommendation.estimate.model.displayName}</span>
-            <span className="peek-cost num">
-              {fmtUSD(recommendation.estimate.costPerMonth.point)}
-              <small>/mo</small>
-            </span>
-            <span className="peek-range num">
-              likely {fmtBand(recommendation.estimate.costPerMonth.low, recommendation.estimate.costPerMonth.high)}
-            </span>
-            <VerifyBadge verified={verified} compact />
-            <a className="peek-go" href="#result">
-              See estimate
-            </a>
-          </div>
+      <main className="grid">
+        {hasPrompt && shown && recommendation && badge ? (
+          <Hero
+            featureName={featureName}
+            setFeatureName={setFeatureName}
+            shown={shown}
+            estimates={estimates}
+            recId={recommendation.estimate.model.id}
+            dir={dir}
+            onPick={pick}
+            badge={badge}
+            capped={assumptions.maxOutputTokens != null}
+            excludesThinking={assumptions.reasoningTokensPerTurn === 0}
+            requestsPerMonth={assumptions.requestsPerMonth}
+            kicker={kicker}
+            nudge={nudge}
+          />
+        ) : (
+          <section className="c12 hero empty" id="result" aria-labelledby="intro-title" tabIndex={-1}>
+            <h1 id="intro-title" className="sentence">
+              {hasPrompt ? "No model fits these numbers." : "What will this AI feature cost to run?"}
+            </h1>
+            <p className="hero-lede">
+              {hasPrompt
+                ? "A conversation runs past every model's context window. Lower the turns, the message size or the tool payloads."
+                : `Paste the prompt you plan to ship and a rough idea of usage. You get a monthly cost range on ${modelCountWord()} models, what drives it, and what to cut. Your prompt never leaves this page.`}
+            </p>
+            {!hasPrompt && <div className="hero-examples">{examples}</div>}
+          </section>
         )}
 
-        <nav className="appnav" aria-label="Site">
-          <a href="#how">How it works</a>
-          <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
-            GitHub <ExternalIcon />
-          </a>
-          <ThemeToggle theme={theme} onToggle={toggleTheme} />
-        </nav>
-      </header>
+        <ul className="c12 trust" aria-label="How current the numbers are">
+          <li>
+            <span className={`trust-dot ${priceStatus.kind}`} aria-hidden="true" />
+            {priceStatus.kind === "loading" && "Checking prices…"}
+            {priceStatus.kind === "live" &&
+              (priceStatus.fetchedAt === TODAY ? "Prices checked today" : `Prices checked ${priceStatus.fetchedAt}`)}
+            {(priceStatus.kind === "snapshot" || priceStatus.kind === "error") && "Using providers' published prices"}
+          </li>
+          <li>{capitalize(modelCountWord())} current models</li>
+          <li>Claude token counts tested against Anthropic's own counter</li>
+          <li>
+            <a href="#how-we-check">How we check</a>
+          </li>
+        </ul>
 
-      <main>
-        <section className="intro" aria-labelledby="intro-title">
-          <h1 id="intro-title">What will this AI feature cost to run?</h1>
-          <p className="intro-lede">
-            Paste the prompt you plan to ship and a rough idea of usage. You get a monthly cost
-            range on {modelCountWord()} models, what drives it, and what to cut, before anyone writes code. Your
-            prompt never leaves this page.
-          </p>
-          <ul className="trust-line" aria-label="How current the numbers are">
-            <li className="trust-status">
-              <span className={`trust-dot ${priceStatus.kind}`} aria-hidden="true" />
-              {priceStatus.kind === "loading" && "Checking prices…"}
-              {priceStatus.kind === "live" &&
-                (priceStatus.fetchedAt === TODAY ? "Prices checked today" : `Prices checked ${priceStatus.fetchedAt}`)}
-              {(priceStatus.kind === "snapshot" || priceStatus.kind === "error") && "Using providers' published prices"}
-            </li>
-            <li>{capitalize(modelCountWord())} current models</li>
-            <li>Claude token counts tested against Anthropic's own counter</li>
-            <li>
-              <a href="#how-we-check">How we check</a>
-            </li>
-          </ul>
-          {RESTORED?.referenceNote && <p className="example-note">{RESTORED.referenceNote}</p>}
-          {activeExample && !RESTORED && (
-            <p className="example-note">
-              You're looking at the <strong>{activeExample.name.toLowerCase()}</strong> example.{" "}
-              {activeExample.draftNote ? `${activeExample.draftNote} ` : ""}Change anything, or{" "}
-              <button className="link-btn" onClick={startBlank}>
-                start with a blank prompt
-              </button>
-              .
-            </p>
-          )}
+        <section className="c5 card" aria-labelledby="h-prompt">
+          <div className="hd">
+            <span className="ti">
+              <Icon name="file-text" />
+            </span>
+            <h2 className="lb" id="h-prompt">
+              Prompt
+            </h2>
+            <span className="end">
+              <span
+                className="chip static num"
+                title="Counted in your browser with the o200k tokenizer. Other providers are estimated with calibration bands, which is why costs are ranges."
+              >
+                {baseTokens.toLocaleString("en-US")} tokens
+              </span>
+            </span>
+          </div>
+          {hasPrompt && examples}
+          <label className="prompt-field">
+            <span className="sr-only">The prompt as it will ship</span>
+            <textarea
+              ref={promptRef}
+              className="prompt-box"
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              spellCheck={false}
+              placeholder="Paste the system prompt, instructions and any examples you plan to ship…"
+            />
+          </label>
+          <div className="foot-line">
+            <Icon name="lock-simple" />
+            <span>
+              About {wordsFromTokens(baseTokens).toLocaleString("en-US")} words. Counted on this device, never
+              uploaded.
+            </span>
+          </div>
         </section>
 
-        <div className="workspace">
-          <section className="inputs" aria-label="Inputs">
-            <div className="step" aria-labelledby="step-prompt">
-              <StepHead n={1} id="step-prompt" title="Your prompt" />
-              <div className="field">
-                <span>Start from an example</span>
-                {exampleButtons}
-              </div>
-              <label className="field">
-                <span>Feature name</span>
-                <input
-                  type="text"
-                  value={featureName}
-                  onChange={(e) => setFeatureName(e.target.value)}
-                  placeholder="e.g. Support ticket classifier"
-                />
-              </label>
-              <label className="field">
-                <span>The prompt as it will ship</span>
-                <textarea
-                  ref={promptRef}
-                  className="prompt-box"
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  spellCheck={false}
-                  placeholder="Paste the system prompt, instructions and any examples you plan to ship…"
-                />
-              </label>
-              <p className="tokmeter">
-                <span title="Counted in your browser with the o200k tokenizer. Other providers are estimated with calibration bands, which is why costs are ranges.">
-                  <strong className="num">{baseTokens.toLocaleString("en-US")}</strong> tokens, about{" "}
-                  {wordsFromTokens(baseTokens).toLocaleString("en-US")} words
+        <section className="c7 card" aria-labelledby="h-usage">
+          <UsageCard
+            key={`usage-${formSeq}`}
+            a={assumptions}
+            set={set}
+            advancedOpen={advancedOpen}
+            setAdvancedOpen={setAdvancedOpen}
+            notes={recommendation?.estimate.assumptionNotes ?? []}
+          />
+        </section>
+
+        {hasPrompt && shown && recommendation && (
+          <>
+            <section className="c4 card" aria-labelledby="h-split">
+              <div className="hd">
+                <span className="ti">
+                  <Icon name="sparkle" />
                 </span>
-                <span>Counted on this device, never uploaded</span>
+                <h2 className="lb" id="h-split">
+                  Where it goes
+                </h2>
+                <span className="end">
+                  <span className="chip static">{shown.model.displayName}</span>
+                </span>
+              </div>
+              <MoneyBoxes breakdown={shown.breakdown} monthly={shown.costPerMonth.point} dir={dir} />
+            </section>
+
+            <section className="c8 card" aria-labelledby="h-models">
+              <ModelsCard
+                estimates={estimates}
+                recommendation={recommendation}
+                shownId={shown.model.id}
+                onShow={pick}
+                requestsPerMonth={assumptions.requestsPerMonth}
+                priceNote={priceNote}
+              />
+            </section>
+
+            <section className="c12 card" aria-labelledby="h-fix">
+              <FixesCard findings={findings} onApply={applyFix} onAction={applyAction} />
+            </section>
+
+            <section className="c12 card" id="quality" aria-labelledby="quality-title" tabIndex={-1}>
+              <QualityCard
+                name={shown.model.displayName}
+                evidence={evidence!}
+                stepUp={recommendation.stepUp?.model.displayName ?? null}
+                estimates={estimates}
+                runs={runs}
+                fingerprint={fingerprint}
+                shownId={shown.model.id}
+                lab={
+                  <QualityLab
+                    key={`lab-${formSeq}`}
+                    seed={labSeed}
+                    featureName={featureName}
+                    prompt={deferredPrompt}
+                    runs={runs}
+                    setRuns={setRuns}
+                    maxTokens={labMaxTokens}
+                    setMaxTokens={setLabMaxTokens}
+                    recommendedModelId={shown.model.id}
+                  />
+                }
+              />
+            </section>
+
+            <section className="c12 card" aria-labelledby="h-share">
+              <div className="hd">
+                <span className="ti">
+                  <Icon name="share-network" />
+                </span>
+                <h2 className="lb" id="h-share">
+                  Share
+                </h2>
+              </div>
+              <p className="sum">
+                The card shows <b>{shown.model.displayName}</b> at {fmtUSD(shown.costPerMonth.point)} a month.
               </p>
-            </div>
-
-            <div className="step" aria-labelledby="step-usage">
-              <StepHead n={2} id="step-usage" title="Usage" />
-              <div className="assume-grid">
-                <NumField
-                  label="Conversations a month"
-                  value={assumptions.requestsPerMonth}
-                  onChange={(n) => set("requestsPerMonth", n ?? 0)}
-                  step={1000}
-                  hint={perDayHint(assumptions.requestsPerMonth)}
-                  what="Separate conversations or requests your feature handles each month."
-                  tip="People who'll use it × how often each. A rough order of magnitude is enough."
-                />
-                <NumField
-                  label="Turns per conversation"
-                  value={assumptions.turnsPerConversation}
-                  onChange={(n) => set("turnsPerConversation", Math.max(1, n ?? 1))}
-                  min={1}
-                  hint={
-                    assumptions.turnsPerConversation === 1
-                      ? "one question, one answer"
-                      : "each turn re-sends the earlier ones"
-                  }
-                  what="Back-and-forth exchanges in one conversation."
-                  tip="A one-shot task is 1; a short chat, 3–5."
-                />
-                <SizeField
-                  key={`in-${formSeq}`}
-                  label="What users send each turn"
-                  value={assumptions.avgUserInputTokens}
-                  onChange={(n) => set("avgUserInputTokens", n ?? 0)}
-                  options={INPUT_SIZES}
-                  sampleLabel="Paste a typical user message and it's counted exactly…"
-                  what="The text going in each turn: the user's message, plus anything you attach."
-                  tip="Pick the closest size, or paste a real one to measure it."
-                />
-                <SizeField
-                  key={`out-${formSeq}`}
-                  label="How long each reply is"
-                  value={assumptions.expectedOutputTokens}
-                  onChange={(n) => set("expectedOutputTokens", n)}
-                  options={OUTPUT_SIZES}
-                  unknownLabel="Not sure yet"
-                  sampleLabel="Paste a reply you'd be happy with and it's counted exactly…"
-                  what="How much the model writes back each turn."
-                  tip="This drives cost more than anything else. Measure one if you can."
-                />
-                <NumField
-                  id="thinking"
-                  wide
-                  label="Hidden thinking per turn (tokens)"
-                  value={assumptions.reasoningTokensPerTurn}
-                  onChange={(n) => set("reasoningTokensPerTurn", Math.max(0, n ?? 0))}
-                  step={500}
-                  hint={
-                    assumptions.reasoningTokensPerTurn === 0
-                      ? "0 leaves thinking out of the estimate"
-                      : "billed as output, never shown to users"
-                  }
-                  what="Tokens a model spends reasoning before it answers. Billed as output, never shown."
-                  tip="Every Claude model listed thinks by default. A few hundred for simple replies; agents often use 1–5k per turn."
-                />
-              </div>
-
-              {/* Everything below moves the number less than the four above, and
-                  most features leave it at the default. It stays one click away
-                  and opens itself when a suggestion changes something inside. */}
-              <details
-                className="disclosure"
-                open={advancedOpen}
-                onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}
-              >
-                <summary>Retries, tools, caching and batch</summary>
-                <div className="assume-grid">
-                  <NumField
-                    label="Reply limit (max_tokens)"
-                    value={assumptions.maxOutputTokens}
-                    onChange={(n) => set("maxOutputTokens", n)}
-                    hint="blank means no limit, which is flagged"
-                    what="A hard ceiling on any single reply's length."
-                    tip="Caps your worst case. Leave blank if none is set; it will be flagged."
-                  />
-                  <NumField
-                    label="Retry rate %"
-                    value={Math.round(assumptions.retryRate * 100)}
-                    onChange={(n) => set("retryRate", (n ?? 0) / 100)}
-                    what="Requests you send again after a failure or bad answer."
-                    tip="Each retry bills again. 3% is a safe default."
-                  />
-                  <NumField
-                    label="Tool calls per turn"
-                    value={assumptions.toolCallsPerTurn}
-                    onChange={(n) => set("toolCallsPerTurn", n ?? 0)}
-                    what="Tools the model uses per turn: search, lookups, functions."
-                    tip="Each result adds text to read. Use 0 for no tools."
-                  />
-                  <NumField
-                    label="Tokens per tool call"
-                    value={assumptions.tokensPerToolCall}
-                    onChange={(n) => set("tokensPerToolCall", n ?? 0)}
-                    step={100}
-                    what="Text each tool result adds back to the conversation."
-                    tip="A lookup is small; a whole document is large. For RAG, model retrieved passages here."
-                  />
-                  <label className="switch wide">
-                    <input
-                      type="checkbox"
-                      checked={assumptions.useCaching}
-                      onChange={(e) => set("useCaching", e.target.checked)}
-                    />
-                    <span className="switch-track" aria-hidden="true" />
-                    <span>Prompt caching on the fixed part of the prompt</span>
-                    <InfoDot
-                      what="Reuse a fixed prompt prefix at a steep discount instead of re-sending it."
-                      tip="Turn on when your instructions stay the same across requests."
-                    />
-                  </label>
-                  {assumptions.useCaching && (
-                    <NumField
-                      label="Cache hit rate %"
-                      value={Math.round(assumptions.cacheHitRate * 100)}
-                      onChange={(n) => set("cacheHitRate", Math.min(100, Math.max(0, n ?? 0)) / 100)}
-                      what="Eligible requests that actually reuse the cache."
-                      tip="Steady traffic keeps it warm; sporadic traffic lets it expire."
-                    />
-                  )}
-                  <label className="switch wide">
-                    <input
-                      type="checkbox"
-                      checked={assumptions.useBatch}
-                      onChange={(e) => set("useBatch", e.target.checked)}
-                    />
-                    <span className="switch-track" aria-hidden="true" />
-                    <span>Batch API: results within hours, half price</span>
-                    <InfoDot
-                      what="Submit work in bulk, get results within hours, for half price."
-                      tip="Good for overnight jobs. Not for live chat."
-                    />
-                  </label>
+              <p className="sup">
+                {pickedEstimate
+                  ? `${recommendation.estimate.model.displayName}, the recommendation at ${fmtUSD(recommendation.estimate.costPerMonth.point)}, is listed beside it.`
+                  : "Paste it into the PRD or ticket. It carries the assumptions and the quality status."}
+              </p>
+              <div className="share body">
+                <pre className="cardpre" tabIndex={0} aria-label="The cost card, as Markdown">
+                  {card}
+                </pre>
+                <div className="share-act">
+                  <button type="button" className={copied ? "btn primary done" : "btn primary"} onClick={copyCard}>
+                    <Icon name={copied ? "check" : "copy"} />
+                    {copied ? "Copied" : "Copy cost card"}
+                  </button>
+                  <button type="button" className="btn" onClick={copyShareLink}>
+                    <Icon name={linkCopied ? "check" : "link"} />
+                    {linkCopied ? "Link copied" : "Copy share link"}
+                  </button>
+                  <p className="share-note">
+                    <Icon name="warning-circle" />
+                    The link includes your prompt. It's built only when you click, and no server sees it.
+                  </p>
                 </div>
-              </details>
-
-              {recommendation && recommendation.estimate.assumptionNotes.length > 0 && (
-                <ul className="notes-list">
-                  {recommendation.estimate.assumptionNotes.map((n, i) => (
-                    <li key={i}>{n}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </section>
-
-          <section className="result" id="result" aria-label="Estimate" tabIndex={-1}>
-            <Receipt
-              hasPrompt={hasPrompt}
-              recommendation={recommendation}
-              estimates={estimates}
-              findings={findings}
-              requestsPerMonth={assumptions.requestsPerMonth}
-              featureName={featureName}
-              onApply={applyFix}
-              onAction={applyAction}
-              verdictRef={setVerdictEl}
-              excludesThinking={assumptions.reasoningTokensPerTurn === 0}
-              emptyActions={exampleButtons}
-              priceNote={priceNote}
-            >
-              <div className="share-row">
-                <button className="btn primary" onClick={copyCard}>
-                  {copied ? "Copied" : "Copy as Markdown"}
-                </button>
-                <button
-                  className="btn"
-                  onClick={copyShareLink}
-                  title="Puts the prompt and assumptions in the link's #fragment. Whoever opens it sees them; no server does."
-                >
-                  {linkCopied ? "Link copied" : "Copy share link"}
-                </button>
-                <span className="share-note">
-                  For the PRD or ticket. The link includes your prompt.
-                </span>
               </div>
               {copyError && (
                 <p className="notice bad" role="alert">
                   {copyError}
                 </p>
               )}
-            </Receipt>
-          </section>
-        </div>
-
-        {hasPrompt && (
-          <section className="quality" id="quality" aria-labelledby="quality-title" tabIndex={-1}>
-            <StepHead
-              n={3}
-              id="quality-title"
-              title="Check quality before you commit"
-              aside={recommendation ? <VerifyBadge verified={verified} /> : null}
-            />
-            <p className="quality-status" aria-live="polite">
-              {verified && qStatus && (
-                <>
-                  {qStatus.passed} of {qStatus.total} passed your {qStatus.checkName} check, so the
-                  recommendation is marked quality-checked. That covers this check only.
-                </>
-              )}
-              {!verified && qStatus?.state === "stale" &&
-                "Your last result came from a different prompt or reply cap. Run the check again to count it."}
-              {!verified && qStatus?.state === "failed" &&
-                `${qStatus.passed} of ${qStatus.total} passed your ${qStatus.checkName} check. The recommendation stays unverified; try the step-up model.`}
-              {!verified &&
-                qStatus &&
-                (qStatus.state === "incomplete" || qStatus.state === "unreviewed") &&
-                `${qStatus.reviewed} of ${qStatus.total} replies judged. Judge the other ${qStatus.unreviewed} before this counts.`}
-              {!qStatus &&
-                "Cost can be calculated; quality has to be observed. The cheapest model stays unverified until it passes a check you define, run in the AI tool you already use. This app never calls a model."}
-            </p>
-            <QualityLab
-              key={`lab-${formSeq}`}
-              seed={labSeed}
-              featureName={featureName}
-              prompt={deferredPrompt}
-              runs={runs}
-              setRuns={setRuns}
-              maxTokens={labMaxTokens}
-              setMaxTokens={setLabMaxTokens}
-              recommendedModelId={recommendation?.estimate.model.id ?? null}
-            />
-          </section>
+            </section>
+          </>
         )}
 
-        {hasPrompt && (
-          <section className="details" aria-label="Full detail">
-            <details className="disclosure">
-              <summary>Full comparison: ranges, price per million tokens, cost per conversation</summary>
-              <div className="table-scroll">
-                <ModelTable estimates={estimates} recommendation={recommendation} tableOnly />
-              </div>
-            </details>
-            <details className="disclosure">
-              <summary>The Markdown card (what “Copy as Markdown” copies)</summary>
-              <pre className="cardpre">{card}</pre>
-            </details>
-          </section>
-        )}
-
-        <section className="how" id="how" aria-labelledby="how-title" tabIndex={-1}>
+        <section className="c12 card how" id="how" aria-labelledby="how-title" tabIndex={-1}>
           <div className="how-side">
             <h2 id="how-title">How it works</h2>
             <p>
@@ -916,40 +767,59 @@ export default function App() {
           <div className="how-body">
             <div>
               <h3>Why I built it</h3>
-              <p>A price per million tokens doesn’t tell a PM what a feature will cost. I built Token Economist to make that decision possible while writing the spec, with the assumptions visible.</p>
+              <p>
+                A price per million tokens doesn’t tell a PM what a feature will cost. I built Token Economist to make
+                that decision possible while writing the spec, with the assumptions visible.
+              </p>
             </div>
             <div>
               <h3>Try the workflow</h3>
-              <p>Pick a template, adjust usage and reply length, then compare monthly ranges across {modelCountWord()} models. Review suggested prompt savings and copy the cost card into a PRD or ticket.</p>
+              <p>
+                Pick a template, adjust usage and reply length, then compare monthly ranges across {modelCountWord()}{" "}
+                models. Review suggested prompt savings and copy the cost card into a PRD or ticket.
+              </p>
             </div>
             <div>
               <h3>The product decision</h3>
-              <p>Cost can be calculated; quality needs evidence. The cheapest option stays unverified until you check it. Export up to five samples, run them in your own AI tool and paste the replies back for local scoring. Editing the prompt makes earlier evidence stale.</p>
+              <p>
+                Cost can be calculated; quality needs evidence. The cheapest option stays unverified until you check it.
+                Export up to five samples, run them in your own AI tool and paste the replies back for local scoring.
+                Editing the prompt makes earlier evidence stale.
+              </p>
             </div>
             <div>
               <h3>Under the hood</h3>
-              <p>Built with React, TypeScript and Vite. An offline tokenizer and deterministic cost model account for conversation history, retries, caching and tools. Vitest checks the calculations and evidence rules. Provider differences and unknown reply lengths appear as ranges.</p>
-              <p>Prompts stay in your browser. The app downloads a public price list to check prices, and works offline with the prices it ships with. The hosted site uses Cloudflare for traffic and performance analytics. Quality results are self-reported, and share links contain the prompt only when you choose to create one.</p>
+              <p>
+                Built with React, TypeScript and Vite. An offline tokenizer and deterministic cost model account for
+                conversation history, retries, caching and tools. Vitest checks the calculations and evidence rules.
+                Provider differences and unknown reply lengths appear as ranges.
+              </p>
+              <p>
+                Prompts stay in your browser. The app downloads a public price list to check prices, and works offline
+                with the prices it ships with. The hosted site uses Cloudflare for traffic and performance analytics.
+                Quality results are self-reported, and share links contain the prompt only when you choose to create
+                one.
+              </p>
             </div>
             <div className="how-check" id="how-we-check">
               <h3>How we check</h3>
               <p>
-                <strong>Prices.</strong> Each price comes from the provider's own pricing page, dated. On every
-                visit (at most every six hours) the site checks them against OpenRouter's public price list. Where
-                they differ, the provider's price is used and the list's is shown beside it, unless ours is more
-                than 90 days old. Price changes a provider has announced apply on their date, and long prompts are
-                billed at the higher rate some models charge for them.
+                <strong>Prices.</strong> Each price comes from the provider's own pricing page, dated. On every visit (at
+                most every six hours) the site checks them against OpenRouter's public price list. Where they differ,
+                the provider's price is used and the list's is shown beside it, unless ours is more than 90 days old.
+                Price changes a provider has announced apply on their date, and long prompts are billed at the higher
+                rate some models charge for them.
               </p>
               <p>
-                <strong>Models.</strong> A person chooses the lineup. A job compares it with the public model list
-                and proposes new, changed and retiring models as a pull request. Nothing changes until someone
-                reviews and merges it.
+                <strong>Models.</strong> A person chooses the lineup. A job compares it with the public model list and
+                proposes new, changed and retiring models as a pull request. Nothing changes until someone reviews and
+                merges it.
               </p>
               <p>
                 <strong>Token counts.</strong> Your prompt is counted in your browser. Other providers split text
-                differently, so their costs are ranges. The Claude range was measured against Anthropic's own
-                counter on 30 texts, then re-tested on all three Claude models here: every count fell inside it.
-                Google's range has not been measured yet.
+                differently, so their costs are ranges. The Claude range was measured against Anthropic's own counter
+                on 30 texts, then re-tested on all three Claude models here: every count fell inside it. Google's range
+                has not been measured yet.
               </p>
             </div>
           </div>
@@ -970,14 +840,12 @@ export default function App() {
         <div className="toast" role="status" key={toast.id}>
           <span>{toast.text}</span>
           {toast.undo && (
-            <button className="toast-action" onClick={() => restore(toast.undo!)}>
+            <button type="button" className="toast-action" onClick={() => restore(toast.undo!)}>
               Undo
             </button>
           )}
-          <button className="toast-close" aria-label="Dismiss" onClick={() => setToast(null)}>
-            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-              <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
+          <button type="button" className="toast-close" aria-label="Dismiss" onClick={() => setToast(null)}>
+            <Icon name="x" />
           </button>
         </div>
       )}
