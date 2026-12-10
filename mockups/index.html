@@ -1,6 +1,10 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Token Economist Redesign</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A design review for a cost-estimating web app: a measured critique of the current interface, four redesign directions shown side by side in a live viewer at desktop and phone width, and a written recommendation. Readers switch directions and widths and open each mockup full size. Also known as a design critique, a redesign proposal or a mockup gallery.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..800&family=Geist+Mono:wght@400..600&display=swap">
@@ -24,7 +28,7 @@
   --ink: #eceef3; --ink-soft: #b5bbc7; --ink-faint: #9098a8; --accent: #8fa6ff; --accent-soft: #1b2442;
   --warn: #e3c07a; --warn-soft: #2b2412; --good: #6fcf97; --good-soft: #12281b; --bad: #f19a90; color-scheme: dark; }
 * { box-sizing: border-box; }
-body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--sans); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--sans); }
 .page { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; }
 h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.08; letter-spacing: -.03em; margin: 0 0 12px; text-wrap: balance; }
 h2 { font-size: 24px; letter-spacing: -.015em; margin: 0 0 6px; text-wrap: balance; }
@@ -90,6 +94,8 @@ td .w { display: block; font-weight: 400; color: var(--ink-faint); font-size: 12
 }
 </style>
 
+</head>
+<body>
 <main class="page">
   <h1>Token Economist redesign directions</h1>
   <p class="lede">The page explains itself in paragraphs. These mockups move every message into a picture or a state, and keep the explanation one tap away. Same product, same numbers, same boundaries; no app code changed.</p>
@@ -230,3 +236,5 @@ document.getElementById("segW").onclick = e => { const b = e.target.closest("but
 new ResizeObserver(render).observe(stage);
 render();
 </script>
+</body>
+</html>
