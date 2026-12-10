@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Direction B: Bezel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..800&family=Geist+Mono:wght@400..600&display=swap">
+<script src="assets/icons.js"></script>
+<style>
+/* Direction B, "Bezel". Framework: high-end-visual-design.
+   Vibe: soft structuralism on ink. Layout: asymmetric bento; every tile is a
+   double-bezel (outer tray + inner core). One look, deliberately dark.
+   Each tile carries one picture: band, treemap, skyline, ticket, medallion.
+   Detail opens inside the tile it belongs to. */
+:root {
+  --bg: #0a0c11;
+  --tray: rgb(255 255 255 / .035);
+  --tray-line: rgb(255 255 255 / .07);
+  --core: #12151c;
+  --core-hi: rgb(255 255 255 / .06);
+  --raise: #1a1e27;
+  --ink: #eef0f5;
+  --ink-soft: #b3b9c7;
+  --ink-faint: #8a92a3;
+  --accent: #8fa6ff;
+  --accent-deep: #3d58d8;
+  --good: #6fcf97; --warn: #e3c07a; --bad: #f19a90;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+  --sans: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --ease: cubic-bezier(.32,.72,0,1);
+  --R: 28px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--sans);
+  background-image: radial-gradient(1000px 500px at 85% -10%, rgb(61 88 216 / .18), transparent 60%); background-repeat: no-repeat; }
+i[data-i] { display: inline-flex; width: 1.1em; height: 1.1em; flex: none; }
+i[data-i] svg { width: 100%; height: 100%; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+nav.island { position: sticky; top: max(12px, env(safe-area-inset-top)); z-index: 20; margin: 14px auto 0; width: max-content; max-width: calc(100% - 32px);
+  display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 18px; border-radius: 999px;
+  background: rgb(18 21 28 / .7); border: 1px solid var(--tray-line); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); }
+.word { font-weight: 450; white-space: nowrap; } .word b { font-weight: 750; }
+.pin { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--raise); font-size: 13px; white-space: nowrap; }
+.pin b { font-weight: 750; }
+
+/* bezel */
+.tray { background: var(--tray); border: 1px solid var(--tray-line); border-radius: var(--R); padding: 6px; min-width: 0;
+  animation: rise .8s var(--ease) both; animation-delay: calc(var(--d, 0) * 70ms); }
+.core { background: var(--core); border-radius: calc(var(--R) - 6px); box-shadow: inset 0 1px 0 var(--core-hi); padding: 24px; height: 100%; min-width: 0; position: relative; }
+@keyframes rise { from { transform: translateY(14px); } to { transform: none; } }
+.lbl { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-faint); font-weight: 550; margin-bottom: 14px; }
+.lbl .more { margin-left: auto; }
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; padding-block: 40px 140px; }
+.c5 { grid-column: span 5; } .c7 { grid-column: span 7; } .c6 { grid-column: span 6; } .c12 { grid-column: span 12; }
+h1 { font-size: clamp(32px, 4.4vw, 52px); line-height: 1.02; letter-spacing: -.035em; font-weight: 750; margin: 0 0 22px; text-wrap: balance; }
+h1 span { color: var(--ink-faint); font-weight: 500; }
+
+/* prompt */
+.prompt { font: 13px/1.65 var(--mono); color: var(--ink-soft); white-space: pre-wrap; margin: 0; max-height: 196px; overflow: auto; }
+.prompt .dup { color: var(--warn); }
+.ex { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; }
+.ex button { flex: none; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: var(--ink-faint); border: 1px solid var(--tray-line); transition: background-color .3s var(--ease), color .3s; }
+.ex button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: transparent; font-weight: 600; }
+.meter { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--tray-line); font-size: 13px; color: var(--ink-faint); }
+.meter .bar { flex: 1; height: 4px; border-radius: 2px; background: var(--raise); overflow: hidden; }
+.meter .bar span { display: block; height: 100%; width: 16%; background: var(--accent); border-radius: 2px; }
+
+/* usage rail */
+.rail { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; position: relative; }
+.pill { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 999px; background: var(--core); border: 1px solid var(--tray-line); font-size: 14px; transition: transform .2s var(--ease), border-color .3s; }
+.pill b { font-weight: 700; }
+.pill i { color: var(--ink-faint); }
+.pill:hover { border-color: rgb(255 255 255 / .18); }
+.pill:active { transform: scale(.97); }
+.editor { position: absolute; top: calc(100% + 8px); left: 0; z-index: 10; width: min(340px, 100%); background: var(--raise); border: 1px solid var(--tray-line); border-radius: 20px; padding: 16px; box-shadow: 0 20px 50px rgb(0 0 0 / .5);
+  transform-origin: top left; animation: pop .25s var(--ease); }
+@keyframes pop { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
+.editor .big { font-size: 28px; font-weight: 750; letter-spacing: -.02em; }
+.editor input { width: 100%; accent-color: var(--accent); }
+.editor .hint { font-size: 13px; color: var(--ink-faint); }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.opts button { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--tray-line); font-size: 13px; }
+.opts button[aria-pressed="true"] { background: var(--accent); color: var(--bg); font-weight: 650; }
+
+/* answer */
+.answer .core { padding: 28px 30px; display: grid; gap: 22px; }
+.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mname { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.verdict { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 8px; border-radius: 999px; font-size: 13px; font-weight: 650; border: 1px solid currentColor; }
+.verdict.untested { color: var(--warn); } .verdict.passed { color: var(--good); } .verdict.stale { color: var(--ink-faint); }
+.big { font-size: clamp(76px, 10vw, 132px); font-weight: 780; letter-spacing: -.055em; line-height: .85; }
+.big small { font-size: 22px; letter-spacing: -.01em; color: var(--ink-faint); font-weight: 500; margin-left: 6px; }
+.band { position: relative; height: 56px; }
+.band .ticks { position: absolute; inset: 18px 0 auto; height: 20px; display: flex; justify-content: space-between; }
+.band .ticks span { width: 1px; height: 100%; background: var(--tray-line); }
+.band .fill { position: absolute; top: 18px; height: 20px; border-radius: 6px; background: linear-gradient(90deg, rgb(143 166 255 / .25), rgb(143 166 255 / .55), rgb(143 166 255 / .25)); }
+.band .pt { position: absolute; top: 12px; width: 3px; height: 32px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; }
+.band .v { position: absolute; bottom: -4px; transform: translateX(-50%); font-size: 12px; color: var(--ink-faint); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; }
+.stat { background: var(--raise); border-radius: 16px; padding: 12px 14px; }
+.stat b { display: block; font-size: 18px; letter-spacing: -.01em; }
+.stat span { font-size: 12px; color: var(--ink-faint); }
+
+/* treemap */
+.tree { display: grid; grid-template-columns: 65fr 35fr; grid-template-rows: 71fr 29fr; gap: 4px; height: 240px; }
+.tree button { border-radius: 14px; padding: 14px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; color: #fff; transition: transform .3s var(--ease), filter .2s; min-width: 0; overflow: hidden; }
+.tree button:hover { filter: brightness(1.1); }
+.tree button:active { transform: scale(.98); }
+.tree b { font-size: 26px; letter-spacing: -.02em; line-height: 1; }
+.tree span { font-size: 13px; opacity: .92; }
+.t1 { grid-row: span 2; background: var(--s1); } .t2 { background: var(--s2); } .t3 { background: var(--s3); }
+.t3 b { font-size: 18px; }
+.explain { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s var(--ease); }
+.explain.open { grid-template-rows: 1fr; }
+.explain > div { overflow: hidden; }
+.explain p { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--raise); color: var(--ink-soft); font-size: 14px; }
+
+/* skyline */
+.sky { position: relative; height: 240px; display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 10px; align-items: end; padding-top: 30px; }
+.col { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.col .whisk { position: absolute; left: 50%; width: 2px; margin-left: -1px; background: var(--ink-faint); opacity: .5; }
+.col .bar { width: min(44px, 80%); border-radius: 10px 10px 4px 4px; background: var(--raise); box-shadow: inset 0 1px 0 var(--core-hi); transform-origin: bottom; animation: grow .9s var(--ease) both; animation-delay: calc(var(--d) * 60ms + 200ms); }
+@keyframes grow { from { transform: scaleY(.05); } }
+.col.rec .bar { background: var(--accent); }
+.col.up .bar { background: transparent; box-shadow: inset 0 0 0 2px var(--accent); }
+.col .val { font-size: 13px; font-weight: 650; margin-bottom: 6px; }
+.names { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 10px; margin-top: 10px; }
+.names span { font-size: 12px; color: var(--ink-faint); text-align: center; line-height: 1.25; }
+.names span.rec { color: var(--accent); font-weight: 650; }
+.spread { position: absolute; top: 0; left: 0; }
+.spread b { font-size: 28px; letter-spacing: -.02em; }
+.spread span { display: block; font-size: 12px; color: var(--ink-faint); }
+
+/* tickets */
+.tickets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ticket { background: var(--raise); border-radius: 18px; padding: 18px; display: grid; gap: 12px; align-content: space-between; }
+.ticket .amt { font-size: 34px; font-weight: 750; letter-spacing: -.03em; line-height: 1; }
+.ticket .amt small { display: block; font-size: 13px; letter-spacing: 0; font-weight: 500; color: var(--ink-faint); margin-top: 6px; }
+.ticket .what { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.ticket .what i { color: var(--warn); }
+.cta { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 6px 0 18px; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 650; font-size: 14px; justify-self: start; transition: transform .2s var(--ease); white-space: nowrap; }
+.cta .ib { width: 32px; height: 32px; border-radius: 50%; background: rgb(10 12 17 / .1); display: grid; place-items: center; transition: transform .35s var(--ease); }
+.cta:hover .ib { transform: translate(2px, -1px) scale(1.05); }
+.cta:active { transform: scale(.98); }
+.cta.ghost { background: transparent; color: var(--ink); border: 1px solid var(--tray-line); }
+.cta.ghost .ib { background: var(--raise); }
+.cta.done { background: var(--good); }
+.link { font-size: 13px; color: var(--ink-faint); text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+
+/* evidence */
+.ev { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: center; }
+.medal { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; position: relative; background: var(--raise); box-shadow: inset 0 1px 0 var(--core-hi); }
+.medal::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; border: 2px dashed var(--mc, var(--warn)); transition: border-color .4s; }
+.medal.solid::before { border-style: solid; }
+.medal i { width: 40px; height: 40px; color: var(--mc, var(--warn)); }
+.estate { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.cells { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; margin: 12px 0 14px; }
+.cell { height: 36px; border-radius: 10px; background: var(--raise); display: grid; place-items: center; color: var(--bg); position: relative; }
+.cell.pass { background: var(--good); } .cell.fail { background: var(--bad); }
+.cell.stale { background: repeating-linear-gradient(135deg, var(--raise) 0 5px, transparent 5px 9px); box-shadow: inset 0 0 0 1px var(--tray-line); color: var(--ink-faint); }
+.cell.demo { background: repeating-linear-gradient(45deg, rgb(143 166 255 / .25) 0 4px, transparent 4px 8px); box-shadow: inset 0 0 0 1px rgb(143 166 255 / .4); color: var(--accent); font-size: 11px; font-weight: 650; }
+.cell .tip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%) scale(.96); transform-origin: bottom; width: 220px; padding: 10px 12px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 12px; line-height: 1.4; opacity: 0; pointer-events: none; transition: opacity .15s, transform .2s var(--ease); z-index: 5; }
+.cell:hover .tip, .cell:focus-visible .tip { opacity: 1; transform: translateX(-50%); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--raise); font-size: 12px; color: var(--ink-soft); }
+
+.trustrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.trustrow .tag { height: 34px; font-size: 13px; padding: 0 14px; }
+
+.mock { position: fixed; z-index: 60; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 4px; align-items: center; padding: 5px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 12px; }
+.mock span { padding: 0 6px; opacity: .7; }
+.mock button { height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; }
+.mock button[aria-pressed="true"] { background: var(--bg); color: var(--ink); }
+
+@media (max-width: 900px) {
+  .c5, .c7, .c6 { grid-column: 1 / -1; }
+  .answer { order: -1; }
+  nav.island .pin span.r { display: none; }
+}
+@media (max-width: 560px) {
+  .grid { gap: 10px; padding-top: 24px; }
+  .core { padding: 18px; }
+  .answer .core { padding: 22px 20px; }
+  .tickets { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: 1fr 1fr; } .stats .stat:last-child { grid-column: span 2; }
+  .sky { gap: 6px; height: 200px; } .names { gap: 6px; } .names span { font-size: 11px; }
+  .col .val { font-size: 11px; }
+  .ev { grid-template-columns: 1fr; justify-items: start; }
+  .medal { width: 88px; height: 88px; } .medal i { width: 30px; height: 30px; }
+  nav.island .word { display: none; }
+  .mock span { display: none; }
+  .tree { height: 200px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; } }
+</style>
+</head>
+<body>
+<nav class="island" aria-label="Site">
+  <span class="word">Token <b>Economist</b></span>
+  <span class="pin num">GPT-5 mini <b>$33/mo</b><span class="r" style="color:var(--ink-faint)">$20 to $46</span></span>
+</nav>
+
+<main class="wrap">
+  <div class="grid">
+    <section class="c5" style="display:grid;gap:14px;align-content:start">
+      <h1>What will this AI feature cost? <span>Paste the prompt.</span></h1>
+      <div class="tray" style="--d:1"><div class="core">
+        <div class="ex" role="group" aria-label="Examples">
+          <button aria-pressed="false">Classifier</button><button aria-pressed="true">Support chat</button><button aria-pressed="false">RAG</button><button aria-pressed="false">Agent</button><button aria-pressed="false">Summarizer</button>
+        </div>
+<pre class="prompt" aria-label="Prompt (example)">You are the support assistant for Plotline,
+a project-management app.
+
+Answer the user's question about their
+account, billing, or how to use the product.
+Rules:
+- Be concise: 2-4 sentences.
+<span class="dup">- If refunds over $100, account deletion,
+  or legal topics, hand off.</span>
+- Never invent product features.
+
+Important, do not forget:
+<span class="dup" id="dup2">- If refunds over $100, account deletion,
+  or legal topics, hand off.</span></pre>
+        <div class="meter num"><span><b style="color:var(--ink)">163</b> tokens</span><span class="bar" aria-hidden="true"><span></span></span><span>1/3 page</span></div>
+      </div></div>
+      <div class="rail" id="rail">
+        <button class="pill num" data-ed="vol"><i data-i="users"></i><b id="volv">20k</b> chats / mo</button>
+        <button class="pill num" data-ed="turns"><i data-i="repeat"></i><b>4</b> turns</button>
+        <button class="pill" data-ed="in"><i data-i="arrow-right"></i>short message</button>
+        <button class="pill" data-ed="out"><i data-i="arrow-down"></i>short paragraph</button>
+        <button class="pill" data-ed="more" aria-label="More assumptions"><i data-i="caret-down"></i>More</button>
+      </div>
+    </section>
+
+    <section class="c7 tray answer" style="--d:0" aria-label="Recommended model and cost">
+      <div class="core">
+        <div class="top"><span class="mname">GPT-5 mini</span><span class="tag">Cheapest of 7</span>
+          <span class="verdict untested js-v"><i data-i="hourglass-medium"></i><span class="js-vt">Quality untested</span></span></div>
+        <div class="big num">$33<small>/ month</small></div>
+        <div class="band" aria-label="Likely 20 to 46 dollars, scale 0 to 60">
+          <div class="ticks"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="fill" style="left:33.3%;width:43.3%"></div><div class="pt" style="left:55%"></div>
+          <span class="v num" style="left:0;transform:none">$0</span><span class="v num" style="left:33.3%">$20</span><span class="v num" style="left:76.6%">$46</span><span class="v num" style="left:100%;transform:translateX(-100%)">$60</span>
+        </div>
+        <div class="stats num">
+          <div class="stat"><b>$0.00165</b><span>per conversation</span></div>
+          <div class="stat"><b>667</b><span>conversations a day</span></div>
+          <div class="stat"><b style="color:var(--accent)">$165</b><span>step-up: GPT-5</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="c5 tray" style="--d:2" aria-labelledby="h-split"><div class="core">
+      <div class="lbl" id="h-split"><i data-i="sparkle"></i>Where the $33 goes</div>
+      <div class="tree num">
+        <button class="t1" data-x="Replies are what the model writes back: usually the biggest cost and the least predictable one. A reply cap bounds it."><span>Replies</span><b>$21</b></button>
+        <button class="t2" data-x="Every turn re-sends the earlier turns, so a 4-turn chat pays for turn 1 four times."><span>History</span><b>$8.14</b></button>
+        <button class="t3" data-x="Your prompt, sent with every turn. Caching would discount it, but it needs 1,024+ tokens and yours has 163."><span>Prompt</span><b>$3.36</b></button>
+      </div>
+      <div class="explain" id="treeX"><div><p></p></div></div>
+    </div></section>
+
+    <section class="c7 tray" style="--d:3" aria-labelledby="h-sky"><div class="core">
+      <div class="lbl" id="h-sky"><i data-i="chat-circle-text"></i>Same usage, seven models<button class="link more" id="tableBtn">Full table</button></div>
+      <div style="position:relative">
+        <div class="spread num"><b>15×</b><span>cheapest to priciest</span></div>
+        <div class="sky num" id="sky"></div>
+        <div class="names" id="names"></div>
+      </div>
+      <div class="explain" id="tableX"><div><p class="num" style="font-family:var(--mono);font-size:12px;line-height:1.8">GPT-5 mini $20-46 · $0.25/$2 per 1M<br>Gemini 2.5 Flash $25-57 · $0.30/$2.50<br>Claude Haiku 4.5 $65-138 · $1/$5<br>GPT-5 $101-229 · $1.25/$10<br>Gemini 2.5 Pro $100-232 · $1.25/$10<br>Claude Sonnet 5 $131-277 · $2/$10<br>Claude Opus 4.8 $327-692 · $5/$25<br>Prices: openrouter.ai, 18 Nov 2026</p></div></div>
+    </div></section>
+
+    <section class="c6 tray" style="--d:4" aria-labelledby="h-save"><div class="core">
+      <div class="lbl" id="h-save"><i data-i="scissors"></i>Two things to fix in this draft</div>
+      <div class="tickets">
+        <div class="ticket">
+          <div class="what"><i data-i="warning-circle"></i>No reply limit</div>
+          <div class="amt num">$13<small>a month of overrun, uncapped</small></div>
+          <button class="cta" id="capBtn">Cap at 200<span class="ib"><i data-i="arrow-up-right"></i></span></button>
+        </div>
+        <div class="ticket">
+          <div class="what"><i data-i="copy"></i>Rule pasted twice</div>
+          <div class="amt num">14¢<small>a month, saved</small></div>
+          <button class="cta ghost" id="dupBtn">Remove copy<span class="ib"><i data-i="arrow-up-right"></i></span></button>
+        </div>
+      </div>
+    </div></section>
+
+    <section class="c6 tray" style="--d:5" aria-labelledby="h-ev"><div class="core">
+      <div class="lbl" id="h-ev"><i data-i="flask"></i>Quality evidence<button class="link more" id="evWhy">How this works</button></div>
+      <div class="ev">
+        <div class="medal" id="medal"><i data-i="hourglass-medium" id="medalI"></i></div>
+        <div>
+          <div class="estate" id="estate">Not tested yet</div>
+          <div class="cells" id="cells"></div>
+          <div id="evAct"></div>
+        </div>
+      </div>
+      <div class="explain" id="evX"><div><p>You run the check in your own AI tool and paste the replies back. They are scored on this page; nothing is sent anywhere. Evidence counts only for the prompt it ran against.</p></div></div>
+    </div></section>
+
+    <section class="c12" style="--d:6">
+      <div class="trustrow">
+        <span class="tag"><i data-i="wifi-slash"></i>Works offline</span>
+        <span class="tag"><i data-i="lock-simple"></i>Prompt never uploaded</span>
+        <span class="tag"><i data-i="key"></i>No API key, no model calls</span>
+        <span class="tag"><i data-i="link"></i>Share link only when you ask</span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="mock" role="group" aria-label="Mockup control: evidence state"><span>Mockup · evidence</span>
+  <button data-q="untested" aria-pressed="true">Untested</button><button data-q="passed" aria-pressed="false">Passed</button><button data-q="failed" aria-pressed="false">Failed</button><button data-q="stale" aria-pressed="false">Stale</button><button data-q="demo" aria-pressed="false">Demo</button>
+</div>
+
+<script>
+const M = [["GPT-5 mini",20,33,46,"rec"],["Gemini 2.5 Flash",25,41,57,""],["Claude Haiku 4.5",65,102,138,""],["GPT-5",101,165,229,"up"],["Gemini 2.5 Pro",100,166,232,""],["Claude Sonnet 5",131,203,277,""],["Claude Opus 4.8",327,508,692,""]];
+const MAX = 700, sky = document.getElementById("sky"), names = document.getElementById("names");
+M.forEach(([n, lo, pt, hi, t], i) => {
+  const c = document.createElement("div"); c.className = "col " + t; c.style.setProperty("--d", i);
+  c.innerHTML = `<span class="whisk" style="bottom:${lo / MAX * 100}%;height:${(hi - lo) / MAX * 100}%"></span><span class="val">$${pt}</span><span class="bar" style="height:${Math.max(pt / MAX * 100, 3)}%"></span>`;
+  c.title = `${n}: $${lo} to $${hi} a month`;
+  sky.append(c);
+  const s = document.createElement("span"); s.className = t; s.textContent = n.replace("Claude ", "").replace("Gemini ", "Gem. "); names.append(s);
+});
+const toggleX = (id, text) => { const x = document.getElementById(id); if (text !== undefined) { const p = x.querySelector("p"); if (x.classList.contains("open") && p.textContent === text) { x.classList.remove("open"); return; } p.textContent = text; x.classList.add("open"); } else x.classList.toggle("open"); };
+document.querySelectorAll(".tree button").forEach(b => b.onclick = () => toggleX("treeX", b.dataset.x));
+document.getElementById("tableBtn").onclick = () => toggleX("tableX");
+document.getElementById("evWhy").onclick = () => toggleX("evX");
+document.querySelectorAll(".ex").forEach(g => g.onclick = e => { const b = e.target.closest("button"); if (b) g.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); });
+
+/* usage editors, anchored to the pill */
+const ED = {
+  vol: `<div class="hint">Conversations a month</div><div class="big num" id="edv">20,000</div><input type="range" min="2" max="6" step=".05" value="4.3" id="edr" aria-label="Conversations a month"><div class="hint num" id="edd">about 667 a day</div>`,
+  turns: `<div class="hint">Turns per conversation</div><div class="opts">${[1,2,3,4,6,8].map(n => `<button aria-pressed="${n === 4}">${n}</button>`).join("")}</div><div class="hint" style="margin-top:8px">Each turn re-sends the earlier ones.</div>`,
+  in: `<div class="hint">What users send each turn</div><div class="opts">${["a few words","a sentence","short message","a paragraph","a page"].map(n => `<button aria-pressed="${n === "short message"}">${n}</button>`).join("")}</div><div class="hint num" style="margin-top:8px">≈ 60 words, 80 tokens</div>`,
+  out: `<div class="hint">How long each reply is</div><div class="opts">${["a label","a sentence","short paragraph","a few paragraphs","a page"].map(n => `<button aria-pressed="${n === "short paragraph"}">${n}</button>`).join("")}</div><div class="hint num" style="margin-top:8px">≈ 98 words, 130 tokens. Drives cost most.</div>`,
+  more: `<div class="hint">Less common assumptions</div><div class="opts"><button aria-pressed="false">Retries 3%</button><button aria-pressed="false">Tools 0</button><button aria-pressed="false">Thinking 0</button><button aria-pressed="false">Batch off</button><button aria-pressed="false" disabled style="opacity:.5">Caching needs 1,024 tokens</button></div>`,
+};
+const rail = document.getElementById("rail"); let open = null;
+rail.addEventListener("click", e => {
+  const p = e.target.closest(".pill"); if (!p) { const o = e.target.closest(".opts button"); if (o) o.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === o))); return; }
+  rail.querySelector(".editor")?.remove();
+  if (open === p) { open = null; return; }
+  open = p; const ed = document.createElement("div"); ed.className = "editor"; ed.innerHTML = ED[p.dataset.ed];
+  ed.style.left = Math.min(p.offsetLeft, rail.clientWidth - Math.min(340, rail.clientWidth)) + "px"; ed.style.top = (p.offsetTop + p.offsetHeight + 8) + "px";
+  rail.append(ed);
+  const r = ed.querySelector("#edr"); if (r) r.oninput = () => { const v = Math.round(10 ** r.value / 1000) * 1000 || 100; ed.querySelector("#edv").textContent = v.toLocaleString("en-US"); ed.querySelector("#edd").textContent = `about ${Math.round(v / 30).toLocaleString("en-US")} a day`; document.getElementById("volv").textContent = v >= 1000 ? Math.round(v / 1000) + "k" : v; };
+});
+document.addEventListener("click", e => { if (!e.target.closest("#rail")) { rail.querySelector(".editor")?.remove(); open = null; } });
+addEventListener("keydown", e => { if (e.key === "Escape") { rail.querySelector(".editor")?.remove(); open = null; } });
+
+document.getElementById("capBtn").onclick = function () { const on = !this.classList.contains("done"); this.classList.toggle("done", on); this.firstChild.textContent = on ? "Capped at 200 " : "Cap at 200"; this.closest(".ticket").querySelector("small").textContent = on ? "a month of overrun, now bounded" : "a month of overrun, uncapped"; };
+document.getElementById("dupBtn").onclick = function () { const on = !this.classList.contains("done"); this.classList.toggle("done", on); this.classList.toggle("ghost", !on); this.firstChild.textContent = on ? "Removed " : "Remove copy"; document.getElementById("dup2").style.cssText = on ? "text-decoration:line-through;opacity:.4" : ""; };
+
+const SAMPLES = ["How do I change the email address invoices go to?", "Can I get a refund for last month? It was $240.", "Is there a Gantt chart view?", "How do I archive a project we finished?"];
+const Q = {
+  untested: { st: "Not tested yet", mc: "var(--warn)", ic: "hourglass-medium", solid: false, cells: ["","","",""], v: ["untested","Quality untested","hourglass-medium"],
+    act: `<button class="cta">Get the 4-question check<span class="ib"><i data-i="download-simple"></i></span></button><div class="tags" style="margin-top:10px"><span class="tag num">≈ $0.003 on your own account</span></div>` },
+  passed: { st: "4 of 4 passed your review", mc: "var(--good)", ic: "seal-check", solid: true, cells: ["pass","pass","pass","pass"], v: ["passed","Passed your check","seal-check"],
+    act: `<div class="tags"><span class="tag"><i data-i="clipboard-text"></i>Self-reported</span><span class="tag"><i data-i="lock-simple"></i>Same prompt and cap</span></div>` },
+  failed: { st: "1 of 4 passed", mc: "var(--bad)", ic: "x", solid: true, cells: ["pass","fail","fail","fail"], v: ["untested","Quality untested","hourglass-medium"],
+    act: `<button class="cta ghost">Test GPT-5 instead<span class="ib"><i data-i="arrow-up-right"></i></span></button>` },
+  stale: { st: "Ran on an older prompt", mc: "var(--ink-faint)", ic: "clock-counter-clockwise", solid: false, cells: ["stale","stale","stale","stale"], v: ["stale","Re-check needed","clock-counter-clockwise"],
+    act: `<button class="cta">Get the updated check<span class="ib"><i data-i="download-simple"></i></span></button><div class="tags" style="margin-top:10px"><span class="tag">Not a pass, not a fail</span></div>` },
+  demo: { st: "Demo replies", mc: "var(--accent)", ic: "flask", solid: false, cells: ["demo","demo","demo","demo"], v: ["untested","Quality untested","hourglass-medium"],
+    act: `<div class="tags"><span class="tag"><i data-i="flask"></i>Sample data, not a measurement</span></div>` },
+};
+function setQ(k) {
+  const s = Q[k], medal = document.getElementById("medal");
+  medal.style.setProperty("--mc", s.mc); medal.classList.toggle("solid", s.solid);
+  medal.innerHTML = `<i data-i="${s.ic}"></i>`;
+  document.getElementById("estate").textContent = s.st;
+  document.getElementById("cells").innerHTML = s.cells.map((c, i) => `<span class="cell ${c}" tabindex="0">${c === "pass" ? '<i data-i="check"></i>' : c === "fail" ? '<i data-i="x"></i>' : c === "demo" ? "demo" : ""}<span class="tip">${SAMPLES[i]}</span></span>`).join("");
+  document.getElementById("evAct").innerHTML = s.act;
+  const v = document.querySelector(".js-v"); v.className = "verdict js-v " + s.v[0]; v.innerHTML = `<i data-i="${s.v[2]}"></i><span>${s.v[1]}</span>`;
+  paintIcons();
+  document.querySelectorAll(".mock button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.q === k)));
+}
+document.querySelectorAll(".mock button").forEach(b => b.onclick = () => setQ(b.dataset.q));
+setQ("untested");
+</script>
+</body>
+</html>
